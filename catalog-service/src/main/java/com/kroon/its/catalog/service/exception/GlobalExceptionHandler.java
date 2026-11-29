@@ -62,9 +62,10 @@ public class GlobalExceptionHandler {
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", request);
     }
 
-    @ExceptionHandler(ProductNotFoundException.class)
-    ResponseEntity<ErrorResponse> handleProductNotActive(ProductNotFoundException ex,
-                                                         HttpServletRequest request
+
+    @ExceptionHandler(ProductNotActiveException.class)
+    public ResponseEntity<ErrorResponse> handleProductNotActive(ProductNotActiveException ex,
+                                                                HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }

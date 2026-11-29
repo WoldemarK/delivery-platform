@@ -68,6 +68,11 @@ public class Product {
         this.price = newPrice;
     }
 
+    public void updateActiveAndId(Boolean newActive,  UUID id) {
+        this.active = newActive;
+        this.id = id;
+    }
+
     public void updateDetails(String name,
                               String description,
                               boolean descriptionProvided,
