@@ -1,9 +1,9 @@
 package com.kroon.its.catalog.service.service;
 
-import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+import com.kroon.its.common.dto.catalog.PriceQuoteRequest;
+import com.kroon.its.common.dto.catalog.PriceQuoteResponse;
 
-@Service
-@RequiredArgsConstructor
-public class PriceQuoteService {
+public interface PriceQuoteService {
+
+    PriceQuoteResponse getPriceQuote(PriceQuoteRequest request);
 }

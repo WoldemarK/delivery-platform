@@ -39,7 +39,8 @@ public class GlobalExceptionHandler {
             MissingServletRequestParameterException.class,
             HttpMessageNotReadableException.class
     })
-    public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex, HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleBadRequest(Exception ex,
+                                                          HttpServletRequest request
     ) {
         String message = ex instanceof IllegalArgumentException
                 ? ex.getMessage()
@@ -49,7 +50,8 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(ProductNotFoundException.class)
-    public ResponseEntity<ErrorResponse> handleNotFound(ProductNotFoundException ex, HttpServletRequest request
+    public ResponseEntity<ErrorResponse> handleNotFound(ProductNotFoundException ex,
+                                                        HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
@@ -58,6 +60,13 @@ public class GlobalExceptionHandler {
     public ResponseEntity<ErrorResponse> handleInternalError(Exception ex, HttpServletRequest request
     ) {
         return buildResponse(HttpStatus.INTERNAL_SERVER_ERROR, "Internal server error", request);
+    }
+
+    @ExceptionHandler(ProductNotFoundException.class)
+    ResponseEntity<ErrorResponse> handleProductNotActive(ProductNotFoundException ex,
+                                                         HttpServletRequest request
+    ) {
+        return buildResponse(HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 
     private ResponseEntity<ErrorResponse> buildResponse(HttpStatus status,
