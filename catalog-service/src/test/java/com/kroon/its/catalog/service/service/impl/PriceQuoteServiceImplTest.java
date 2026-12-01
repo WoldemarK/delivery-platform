@@ -143,6 +143,25 @@ class PriceQuoteServiceImplTest {
         verifyNoInteractions(productRepository);
     }
 
+    @Test
+    @DisplayName("Should prioritize missing product over inactive product")
+    void shouldPrioritizeMissingProductOverInactiveProduct() {
+        var inactiveProductId = UUID.randomUUID();
+        var missingProductId = UUID.randomUUID();
+
+        var inactiveProduct = createProduct(inactiveProductId, false);
+
+        when(productRepository.findAllById(List.of(inactiveProductId, missingProductId)))
+                .thenReturn(List.of(inactiveProduct));
+
+        assertThatThrownBy(() -> priceQuoteService.getPriceQuote(
+                new PriceQuoteRequest(List.of(inactiveProductId, missingProductId))))
+                .isInstanceOf(ProductNotFoundException.class)
+                .hasMessageContaining(missingProductId.toString());
+
+        verify(productRepository).findAllById(List.of(inactiveProductId, missingProductId));
+    }
+
     private Product createProduct(UUID id, Boolean active) {
         return Product.builder()
                 .id(id)
