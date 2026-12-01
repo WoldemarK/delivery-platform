@@ -18,3 +18,7 @@ spring:
 
 catalog-service:
   base-url: http://localhost:8083
+  timeout:
+    connect: 3000
+    connection-request: 3000
+    read: 5000
