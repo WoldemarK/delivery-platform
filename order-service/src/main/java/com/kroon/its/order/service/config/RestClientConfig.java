@@ -15,20 +15,18 @@ public class RestClientConfig {
     @Value("${catalog-service.base-url}")
     private String url;
 
-    @Value("${catalog-service.timeout.connect}")
-    private int connectTimeout;
-
-    @Value("${catalog-service.timeout.read}")
-    private int readTimeout;
+    @Bean
+    public RestClient.Builder restClientBuilder() {
+        return RestClient.builder();
+    }
 
     @Bean
-    public RestClient restClient(RestClient.Builder builder
-    ) {
+    public RestClient restClient(RestClient.Builder builder) {
 
         var factory = new HttpComponentsClientHttpRequestFactory();
 
-        factory.setConnectionRequestTimeout(connectTimeout);
-        factory.setReadTimeout(readTimeout);
+        factory.setConnectionRequestTimeout(3000);
+        factory.setReadTimeout(5000);
 
         return builder
                 .baseUrl(url)
