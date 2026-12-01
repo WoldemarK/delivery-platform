@@ -35,4 +35,6 @@ public class OrderItem {
     @Column(name = "position", nullable = false)
     private Integer position;
 
+    @Column(name = "product_id")
+    private UUID productId;
 }
