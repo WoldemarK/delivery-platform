@@ -143,10 +143,10 @@ class PriceQuoteServiceImplTest {
         verifyNoInteractions(productRepository);
     }
 
-    private Product createProduct(UUID id, Boolean active
-    ) {
-        var product = new Product();
-        product.updateActiveAndId(active,id);
-        return product;
+    private Product createProduct(UUID id, Boolean active) {
+        return Product.builder()
+                .id(id)
+                .active(active)
+                .build();
     }
 }

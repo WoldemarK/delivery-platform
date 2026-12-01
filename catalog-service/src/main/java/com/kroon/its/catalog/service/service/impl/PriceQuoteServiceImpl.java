@@ -38,20 +38,20 @@ public class PriceQuoteServiceImpl implements PriceQuoteService {
                 .stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
 
+        for (UUID productId : productIds) {
+            if (!productsById.containsKey(productId)) {
+                throw new ProductNotFoundException(productId);
+            }
+        }
+        for (UUID productId : productIds) {
+            Product product = productsById.get(productId);
+            if (!Boolean.TRUE.equals(product.getActive())) {
+                throw new ProductNotActiveException(productId);
+            }
+        }
         List<PriceQuoteItemResponse> items = productIds.stream()
-                .map(id -> {
-                            Product product = productsById.get(id);
-
-                            if (product == null) {
-                                throw new ProductNotFoundException(id);
-                            }
-
-                            if (!Boolean.TRUE.equals(product.getActive())) {
-                                throw new ProductNotActiveException(id);
-                            }
-                            return ProductMapper.toPriceQuoteItemResponse(product);
-                        }
-                ).toList();
+                .map(id -> ProductMapper.toPriceQuoteItemResponse(productsById.get(id)))
+                .collect(Collectors.toList());
 
         return new PriceQuoteResponse(items);
     }
