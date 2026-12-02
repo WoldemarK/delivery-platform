@@ -1,4 +1,4 @@
-package com.kroon.its.common.dto.order.integtationCatalog;
+package com.kroon.its.common.dto.order.client.catalog;
 
 import java.math.BigDecimal;
 import java.util.UUID;

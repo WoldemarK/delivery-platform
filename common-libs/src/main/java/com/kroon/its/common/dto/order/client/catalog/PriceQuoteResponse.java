@@ -1,4 +1,4 @@
-package com.kroon.its.common.dto.order.integtationCatalog;
+package com.kroon.its.common.dto.order.client.catalog;
 
 import com.kroon.its.common.dto.catalog.PriceQuoteItemResponse;
 
