@@ -8,6 +8,7 @@ public record CatalogServiceProperties
                 String baseUrl,
                 Timeout timeout
         ) {
+
     public record Timeout(
             int connect,
             int connectionRequest,

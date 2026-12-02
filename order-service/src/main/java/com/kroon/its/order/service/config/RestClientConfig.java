@@ -15,16 +15,14 @@ import java.time.Duration;
 @EnableConfigurationProperties(CatalogServiceProperties.class)
 public class RestClientConfig {
 
-
-
     @Bean
-    public RestClient.Builder restClientBuilder() {
+    public RestClient.Builder restClientBuilder(
+    ) {
         return RestClient.builder();
     }
+
     @Bean
-    public RestClient restClient(
-            RestClient.Builder builder,
-            CatalogServiceProperties properties
+    public RestClient restClient(RestClient.Builder builder, CatalogServiceProperties properties
     ) {
         var factory = new HttpComponentsClientHttpRequestFactory();
 
@@ -38,18 +36,11 @@ public class RestClientConfig {
         return builder
                 .baseUrl(properties.baseUrl())
                 .requestFactory(factory)
-                .defaultHeader(
-                        HttpHeaders.CONTENT_TYPE,
-                        MediaType.APPLICATION_JSON_VALUE)
-                .defaultHeader(
-                        HttpHeaders.ACCEPT,
-                        MediaType.APPLICATION_JSON_VALUE)
-                .defaultStatusHandler(
-                        HttpStatusCode::isError,
+                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
+                .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                .defaultStatusHandler(HttpStatusCode::isError,
                         (request, response) -> {
-                            throw new CatalogServiceException(
-                                    "Catalog service returned: " + response.getStatusCode()
-                            );
+                            throw new CatalogServiceException("Catalog service returned: " + response.getStatusCode());
                         }
                 )
                 .build();
