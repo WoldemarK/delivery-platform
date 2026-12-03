@@ -25,6 +25,7 @@ import java.util.UUID;
 public class ProductServiceImpl implements ProductService {
 
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
 
     @Override
     @Transactional
@@ -38,11 +39,11 @@ public class ProductServiceImpl implements ProductService {
                 request.name()
         );
 
-        Product product = ProductMapper.toProduct(request);
+        Product product = productMapper.toProduct(request);
         Product saved = productRepository.save(product);
         log.info("Product successfully created with id: {}", saved.getId());
 
-        return ProductMapper.toResponse(saved);
+        return productMapper.toResponse(saved);
     }
 
     @Override
@@ -56,7 +57,7 @@ public class ProductServiceImpl implements ProductService {
 
         log.debug("Product successfully retrieved with id: {}", id);
 
-        return ProductMapper.toResponse(product);
+        return productMapper.toResponse(product);
     }
 
     @Override
@@ -81,7 +82,7 @@ public class ProductServiceImpl implements ProductService {
                 products.getTotalElements(),
                 products.getTotalPages()
         );
-        return products.map(ProductMapper::toResponse);
+        return products.map(productMapper::toResponse);
 
     }
 
@@ -108,7 +109,7 @@ public class ProductServiceImpl implements ProductService {
 
         log.info("Product successfully updated with id: {}", id);
 
-        return ProductMapper.toResponse(saved);
+        return productMapper.toResponse(saved);
 
     }
 }

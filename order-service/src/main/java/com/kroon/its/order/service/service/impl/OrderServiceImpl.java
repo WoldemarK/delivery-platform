@@ -4,7 +4,6 @@ import com.kroon.its.common.dto.catalog.PriceQuoteItemResponse;
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteRequest;
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
 import com.kroon.its.order.service.client.catalog.CatalogClient;
-import com.kroon.its.order.service.dto.CreateOrderItemRequest;
 import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
@@ -33,6 +32,7 @@ public class OrderServiceImpl implements OrderService {
 
     private final OrderRepository orderRepository;
     private final CatalogClient catalogClient;
+    private final OrderMapper orderMapper;
 
     @Override
     @Transactional
@@ -65,7 +65,7 @@ public class OrderServiceImpl implements OrderService {
                         );
                     }
                 })
-                .map(CreateOrderItemRequest::productId)
+                .map(CreateOrderRequest.Item::productId)
                 .collect(Collectors.toSet());
 
         if (requestedProductIds.size() != request.items().size()) {
@@ -119,7 +119,7 @@ public class OrderServiceImpl implements OrderService {
 
         for (int position = 0; position < request.items().size(); position++) {
 
-            CreateOrderItemRequest requestItem = request.items().get(position);
+            CreateOrderRequest.Item requestItem = request.items().get(position);
 
             PriceQuoteItemResponse quoteItem = quoteItems.get(requestItem.productId());
 
@@ -156,6 +156,6 @@ public class OrderServiceImpl implements OrderService {
                 savedOrder.getCurrency()
         );
 
-        return OrderMapper.toOrderResponse(savedOrder);
+        return orderMapper.toOrderResponse(savedOrder);
     }
 }

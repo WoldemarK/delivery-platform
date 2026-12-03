@@ -1,4 +1,4 @@
-package com.kroon.its.order.service.dto;
+package com.kroon.its.order.service.command;
 
 import com.kroon.its.order.service.entity.OrderStatus;
 import jakarta.validation.constraints.NotBlank;
@@ -10,7 +10,7 @@ import lombok.Builder;
 import java.util.UUID;
 
 @Builder
-public record ChangeOrderStatusRequest
+public record ChangeOrderStatusCommand
         (
                 @NotNull
                 UUID orderId,

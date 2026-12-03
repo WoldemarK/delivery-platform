@@ -1,19 +1,17 @@
 package com.kroon.its.order.service.service;
 
-import com.kroon.its.order.service.dto.ChangeOrderStatusRequest;
+import com.kroon.its.order.service.command.ChangeOrderStatusCommand;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderStatus;
 import com.kroon.its.order.service.entity.OrderStatusHistory;
 import com.kroon.its.order.service.exception.OrderNotFoundException;
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.OrderStatusHistoryRepository;
-
 import com.kroon.its.order.service.service.impl.OrderStatusServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
-
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -22,7 +20,8 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import java.util.Optional;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.*;
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -60,7 +59,7 @@ class OrderStatusServiceTest {
                 .status(OrderStatus.NEW)
                 .build();
 
-        var request = ChangeOrderStatusRequest.builder()
+        var request = ChangeOrderStatusCommand.builder()
                 .orderId(orderId)
                 .newStatus(OrderStatus.PROCESSING)
                 .source("ORDER_SERVICE")
@@ -108,7 +107,7 @@ class OrderStatusServiceTest {
                 .status(OrderStatus.NEW)
                 .build();
 
-        var request = ChangeOrderStatusRequest.builder()
+        var request = ChangeOrderStatusCommand.builder()
                 .orderId(orderId)
                 .newStatus(OrderStatus.NEW)
                 .source("ORDER_SERVICE")
@@ -128,7 +127,7 @@ class OrderStatusServiceTest {
     @DisplayName("Should throw OrderNotFoundException when order does not exist")
     void shouldThrowExceptionWhenOrderNotFound(
     ) {
-        var request = ChangeOrderStatusRequest.builder()
+        var request = ChangeOrderStatusCommand.builder()
                 .orderId(orderId)
                 .newStatus(OrderStatus.PROCESSING)
                 .source("ORDER_SERVICE")
@@ -153,7 +152,7 @@ class OrderStatusServiceTest {
                 .status(OrderStatus.CONFIRMED)
                 .build();
 
-        var request = ChangeOrderStatusRequest.builder()
+        var request = ChangeOrderStatusCommand.builder()
                 .orderId(orderId)
                 .newStatus(OrderStatus.IN_DELIVERY)
                 .source("DELIVERY_SERVICE")

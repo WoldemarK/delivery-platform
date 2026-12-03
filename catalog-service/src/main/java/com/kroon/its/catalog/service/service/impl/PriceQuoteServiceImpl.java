@@ -25,6 +25,7 @@ import java.util.stream.Collectors;
 public class PriceQuoteServiceImpl implements PriceQuoteService {
 
     private final ProductRepository productRepository;
+    private final ProductMapper productMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -50,7 +51,7 @@ public class PriceQuoteServiceImpl implements PriceQuoteService {
             }
         }
         List<PriceQuoteItemResponse> items = productIds.stream()
-                .map(id -> ProductMapper.toPriceQuoteItemResponse(productsById.get(id)))
+                .map(id -> productMapper.toPriceQuoteItemResponse(productsById.get(id)))
                 .collect(Collectors.toList());
 
         return new PriceQuoteResponse(items);

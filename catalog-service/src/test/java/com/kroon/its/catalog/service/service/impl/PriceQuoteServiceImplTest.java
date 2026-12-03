@@ -10,8 +10,10 @@ import com.kroon.its.common.dto.catalog.PriceQuoteRequest;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.List;
@@ -28,6 +30,9 @@ class PriceQuoteServiceImplTest {
     @Mock
     private ProductRepository productRepository;
 
+    @Spy
+    private ProductMapper productMapper = Mappers.getMapper(ProductMapper.class);
+
     @InjectMocks
     private PriceQuoteServiceImpl priceQuoteService;
 
@@ -41,7 +46,7 @@ class PriceQuoteServiceImplTest {
 
         when(productRepository.findAllById(List.of(productId))).thenReturn(List.of(product));
 
-        var expectedItem = ProductMapper.toPriceQuoteItemResponse(product);
+        var expectedItem = productMapper.toPriceQuoteItemResponse(product);
 
         var response = priceQuoteService.getPriceQuote(new PriceQuoteRequest(List.of(productId)));
 
@@ -66,8 +71,8 @@ class PriceQuoteServiceImplTest {
 
         assertThat(response.items()).hasSize(2)
                 .containsExactly(
-                        ProductMapper.toPriceQuoteItemResponse(firstProduct),
-                        ProductMapper.toPriceQuoteItemResponse(secondProduct)
+                        productMapper.toPriceQuoteItemResponse(firstProduct),
+                        productMapper.toPriceQuoteItemResponse(secondProduct)
                 );
 
         verify(productRepository, times(1)).findAllById(List.of(firstId, secondId));

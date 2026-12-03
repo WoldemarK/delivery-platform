@@ -8,7 +8,6 @@ import com.kroon.its.catalog.service.exception.ProductNotFoundException;
 import com.kroon.its.catalog.service.mapper.ProductMapper;
 import com.kroon.its.catalog.service.repository.ProductPriceHistoryRepository;
 import com.kroon.its.catalog.service.repository.ProductRepository;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -16,7 +15,6 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
-import org.mockito.MockedStatic;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
@@ -36,10 +34,11 @@ class ProductPriceServiceImplTest {
     @Mock
     private ProductPriceHistoryRepository productPriceHistoryRepository;
 
+    @Mock
+    private ProductMapper productMapper;
+
     @InjectMocks
     private ProductPriceServiceImpl productPriceService;
-
-    private MockedStatic<ProductMapper> productMapper;
 
     private final UUID productId = UUID.randomUUID();
 
@@ -64,13 +63,6 @@ class ProductPriceServiceImplTest {
                 .updatedAt(Instant.now())
                 .version(1L)
                 .build();
-
-        productMapper = mockStatic(ProductMapper.class);
-    }
-
-    @AfterEach
-    void tearDown() {
-        productMapper.close();
     }
 
     @Test
@@ -85,7 +77,7 @@ class ProductPriceServiceImplTest {
         when(product.getCurrency()).thenReturn("USD");
         when(productRepository.saveAndFlush(product)).thenReturn(product);
 
-        productMapper.when(() -> ProductMapper.toResponse(product)).thenReturn(productResponse);
+        when(productMapper.toResponse(product)).thenReturn(productResponse);
 
         ProductResponse result = productPriceService.updateProductPrice(productId, request);
         assertNotNull(result);
@@ -106,7 +98,7 @@ class ProductPriceServiceImplTest {
         assertEquals(newPrice, history.getNewPrice());
         assertEquals("USD", history.getCurrency());
 
-        productMapper.verify(() -> ProductMapper.toResponse(product));
+        verify(productMapper).toResponse(product);
     }
 
     @Test
@@ -131,7 +123,7 @@ class ProductPriceServiceImplTest {
                 .version(1L)
                 .build();
 
-        productMapper.when(() -> ProductMapper.toResponse(product)).thenReturn(unchangedResponse);
+        when(productMapper.toResponse(product)).thenReturn(unchangedResponse);
 
 
         var result = productPriceService.updateProductPrice(productId, request);
@@ -145,7 +137,7 @@ class ProductPriceServiceImplTest {
         verify(productRepository, never()).saveAndFlush(any());
         verify(productPriceHistoryRepository, never()).save(any());
 
-        productMapper.verify(() -> ProductMapper.toResponse(product));
+        verify(productMapper).toResponse(product);
     }
 
     @Test
@@ -194,5 +186,4 @@ class ProductPriceServiceImplTest {
         verify(productRepository).saveAndFlush(product);
         verifyNoInteractions(productPriceHistoryRepository);
     }
-
 }

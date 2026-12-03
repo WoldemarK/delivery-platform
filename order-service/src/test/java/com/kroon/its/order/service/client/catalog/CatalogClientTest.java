@@ -1,6 +1,7 @@
 package com.kroon.its.order.service.client.catalog;
 
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteRequest;
+import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
@@ -71,7 +72,7 @@ class CatalogClientTest {
                         """.formatted(productId1, productId2)))
                 .andRespond(withSuccess(responseJson, MediaType.APPLICATION_JSON));
 
-        var response = catalogClient.getPriceQuote(request);
+        PriceQuoteResponse response = catalogClient.getPriceQuote(request);
 
         assertNotNull(response);
         assertNotNull(response.items());
