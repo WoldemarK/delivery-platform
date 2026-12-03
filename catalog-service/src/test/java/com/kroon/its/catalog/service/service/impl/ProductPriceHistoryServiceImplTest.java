@@ -2,13 +2,16 @@ package com.kroon.its.catalog.service.service.impl;
 
 import com.kroon.its.catalog.service.entity.ProductPriceHistory;
 import com.kroon.its.catalog.service.exception.ProductNotFoundException;
+import com.kroon.its.catalog.service.mapper.ProductMapper;
 import com.kroon.its.catalog.service.repository.ProductPriceHistoryRepository;
 import com.kroon.its.catalog.service.repository.ProductRepository;
 import com.kroon.its.common.dto.catalog.ProductPriceHistoryResponse;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mapstruct.factory.Mappers;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageImpl;
@@ -29,6 +32,9 @@ class ProductPriceHistoryServiceImplTest {
 
     @Mock
     private  ProductPriceHistoryRepository priceHistoryRepository;
+
+    @Spy
+    private ProductMapper productMapper = Mappers.getMapper(ProductMapper.class);
 
     @InjectMocks
     private ProductPriceHistoryServiceImpl service;

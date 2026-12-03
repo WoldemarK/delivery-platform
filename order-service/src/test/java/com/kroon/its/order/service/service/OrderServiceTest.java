@@ -3,12 +3,12 @@ package com.kroon.its.order.service.service;
 import com.kroon.its.common.dto.catalog.PriceQuoteItemResponse;
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
 import com.kroon.its.order.service.client.catalog.CatalogClient;
-import com.kroon.its.order.service.dto.CreateOrderItemRequest;
 import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
 import com.kroon.its.order.service.exception.MixedCurrencyException;
+import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.service.impl.OrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
@@ -18,23 +18,20 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.params.provider.ValueSource;
+import org.mapstruct.factory.Mappers;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
+import org.mockito.Spy;
 import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatCode;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.Mockito.never;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class OrderServiceTest {
@@ -49,10 +46,13 @@ class OrderServiceTest {
     @Mock
     private CatalogClient catalogClient;
 
+    @Spy
+    private OrderMapper orderMapper = Mappers.getMapper(OrderMapper.class);
+
     @InjectMocks
     private OrderServiceImpl orderService;
 
-    private static CreateOrderRequest request(List<CreateOrderItemRequest> items
+    private static CreateOrderRequest request(List<CreateOrderRequest.Item> items
     ) {
         return new CreateOrderRequest(
                 CUSTOMER_ID,
@@ -64,10 +64,10 @@ class OrderServiceTest {
         );
     }
 
-    private static CreateOrderItemRequest item(UUID productId,
+    private static CreateOrderRequest.Item item(UUID productId,
                                                Integer quantity
     ) {
-        return new CreateOrderItemRequest(productId, quantity);
+        return new CreateOrderRequest.Item(productId, quantity);
     }
 
     private static PriceQuoteItemResponse quoteItem(UUID productId,
@@ -83,7 +83,7 @@ class OrderServiceTest {
         );
     }
 
-    private static PriceQuoteResponse quote(PriceQuoteItemResponse... items
+    private static com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse quote(PriceQuoteItemResponse... items
     ) {
         return new PriceQuoteResponse(List.of(items));
     }

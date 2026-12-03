@@ -1,11 +1,11 @@
 package com.kroon.its.order.service.mapper;
 
-import com.kroon.its.order.service.dto.OrderItemResponse;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
 import com.kroon.its.order.service.entity.OrderStatus;
 import org.junit.jupiter.api.Test;
+import org.mapstruct.factory.Mappers;
 
 import java.math.BigDecimal;
 import java.time.Instant;
@@ -16,10 +16,12 @@ import java.util.UUID;
 import static org.junit.jupiter.api.Assertions.*;
 
 class OrderMapperTest {
+    private final OrderMapper mapper = Mappers.getMapper(OrderMapper.class);
+
     @Test
     void shouldReturnNullWhenOrderIsNull(
     ) {
-        OrderResponse response = OrderMapper.toOrderResponse(null);
+        OrderResponse response = mapper.toOrderResponse(null);
         assertNull(response);
     }
 
@@ -51,13 +53,13 @@ class OrderMapperTest {
                 .items(new ArrayList<>(List.of(item)))
                 .build();
 
-        OrderResponse response = OrderMapper.toOrderResponse(order);
+        OrderResponse response = mapper.toOrderResponse(order);
 
         assertNotNull(response);
 
         assertEquals(orderId, response.orderId());
         assertEquals(customerId, response.customerId());
-        assertEquals(OrderStatus.NEW.name(), response.status());
+        assertEquals(OrderStatus.NEW, response.status());
         assertEquals(new BigDecimal("31.00"), response.totalAmount());
         assertEquals("EUR", response.currency());
         assertEquals(30, response.etaMinutes());
@@ -65,7 +67,7 @@ class OrderMapperTest {
         assertNotNull(response.items());
         assertEquals(1, response.items().size());
 
-        OrderItemResponse itemResponse = response.items().get(0);
+        OrderResponse.Item itemResponse = response.items().get(0);
 
         assertEquals(productId, itemResponse.productId());
         assertEquals("Pizza", itemResponse.itemName());
@@ -105,7 +107,7 @@ class OrderMapperTest {
                 .build();
 
 
-        OrderResponse response = OrderMapper.toOrderResponse(order);
+        OrderResponse response = mapper.toOrderResponse(order);
 
         assertEquals(2, response.items().size());
         assertEquals("Pizza", response.items().get(0).itemName());
@@ -128,7 +130,7 @@ class OrderMapperTest {
                 .items(new ArrayList<>())
                 .build();
 
-        OrderResponse response = OrderMapper.toOrderResponse(order);
+        OrderResponse response = mapper.toOrderResponse(order);
 
         assertNotNull(response);
         assertNotNull(response.items());

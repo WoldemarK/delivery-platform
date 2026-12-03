@@ -1,13 +1,13 @@
 package com.kroon.its.order.service.service.impl;
 
-import com.kroon.its.order.service.dto.ChangeOrderStatusRequest;
+import com.kroon.its.order.service.command.ChangeOrderStatusCommand;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderStatus;
 import com.kroon.its.order.service.entity.OrderStatusHistory;
 import com.kroon.its.order.service.exception.OrderNotFoundException;
+
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.OrderStatusHistoryRepository;
-
 import com.kroon.its.order.service.service.OrderStatusService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -28,7 +28,7 @@ public class OrderStatusServiceImpl implements OrderStatusService {
 
     @Override
     @Transactional
-    public void changeStatus(@Valid ChangeOrderStatusRequest request
+    public void changeStatus(@Valid ChangeOrderStatusCommand request
     ) {
         log.info(
                 "Changing order status: orderId={}, newStatus={}, source={}",

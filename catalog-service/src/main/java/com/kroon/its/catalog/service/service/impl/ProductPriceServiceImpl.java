@@ -25,6 +25,7 @@ public class ProductPriceServiceImpl implements ProductPriceService {
 
     private final ProductRepository productRepository;
     private final ProductPriceHistoryRepository productPriceHistoryRepository;
+    private final ProductMapper productMapper;
 
     @Override
     @Transactional
@@ -41,7 +42,7 @@ public class ProductPriceServiceImpl implements ProductPriceService {
 
         if (oldPrice.compareTo(newPrice) == 0) {
             log.info("Product {} price has not changed", id);
-            return ProductMapper.toResponse(product);
+            return productMapper.toResponse(product);
         }
 
         product.updatePrice(newPrice);
@@ -65,6 +66,6 @@ public class ProductPriceServiceImpl implements ProductPriceService {
                 saved.getCurrency()
         );
 
-        return ProductMapper.toResponse(saved);
+        return productMapper.toResponse(saved);
     }
 }

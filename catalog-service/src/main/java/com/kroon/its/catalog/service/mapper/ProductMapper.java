@@ -1,71 +1,28 @@
 package com.kroon.its.catalog.service.mapper;
 
+import com.kroon.its.catalog.service.entity.Product;
 import com.kroon.its.catalog.service.entity.ProductPriceHistory;
 import com.kroon.its.common.dto.catalog.CreateProductRequest;
 import com.kroon.its.common.dto.catalog.PriceQuoteItemResponse;
 import com.kroon.its.common.dto.catalog.ProductPriceHistoryResponse;
 import com.kroon.its.common.dto.catalog.ProductResponse;
-import com.kroon.its.catalog.service.entity.Product;
+import org.mapstruct.Mapper;
+import org.mapstruct.Mapping;
 
-import java.util.List;
+@Mapper(componentModel = "spring")
+public interface ProductMapper {
 
-public final class ProductMapper {
+    ProductResponse toResponse(Product product);
 
-    private ProductMapper() {
-    }
+    @Mapping(target = "productId", source = "id")
+    @Mapping(target = "productName", source = "name")
+    @Mapping(target = "unitPrice", source = "price")
+    PriceQuoteItemResponse toPriceQuoteItemResponse(Product product);
 
-    public static ProductResponse toResponse(Product product
-    ) {
-        if (product == null) {
-            return null;
-        }
-        return ProductResponse.builder()
-                .id(product.getId())
-                .name(product.getName())
-                .description(product.getDescription())
-                .price(product.getPrice())
-                .currency(product.getCurrency())
-                .active(product.getActive())
-                .createdAt(product.getCreatedAt())
-                .updatedAt(product.getUpdatedAt())
-                .version(product.getVersion())
-                .build();
-    }
+    ProductPriceHistoryResponse toProductPriceHistoryResponse(ProductPriceHistory history);
 
-    public static List<ProductResponse> toResponseList(List<Product> products
-    ) {
-        if (products == null) {
-            return List.of();
-        }
-        return products.stream()
-                .map(ProductMapper::toResponse)
-                .toList();
-    }
 
-    public static PriceQuoteItemResponse toPriceQuoteItemResponse(Product product
-    ) {
-        if (product == null) {
-            return null;
-        }
-        return PriceQuoteItemResponse.builder()
-                .productId(product.getId())
-                .productName(product.getName())
-                .unitPrice(product.getPrice())
-                .currency(product.getCurrency())
-                .build();
-    }
-
-    public static List<PriceQuoteItemResponse> toPriceQuoteItemResponseList(List<Product> products
-    ) {
-        if (products == null) {
-            return List.of();
-        }
-        return products.stream()
-                .map(ProductMapper::toPriceQuoteItemResponse)
-                .toList();
-    }
-
-    public static Product toProduct(CreateProductRequest request) {
+    default Product toProduct(CreateProductRequest request) {
         if (request == null) {
             return null;
         }
@@ -75,18 +32,5 @@ public final class ProductMapper {
                 .price(request.price())
                 .currency(request.currency())
                 .build();
-    }
-
-    public static ProductPriceHistoryResponse toProductPriceHistoryResponse(
-            ProductPriceHistory history
-    ) {
-        return new ProductPriceHistoryResponse(
-                history.getId(),
-                history.getOldPrice(),
-                history.getNewPrice(),
-                history.getCurrency(),
-                history.getChangedAt(),
-                history.getChangedBy()
-        );
     }
 }

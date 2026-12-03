@@ -1,6 +1,5 @@
 package com.kroon.its.common.dto.catalog;
 
-
 import com.kroon.its.common.dto.catalog.conf.UniqueProductIds;
 import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;

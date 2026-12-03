@@ -20,6 +20,7 @@ public class ProductPriceHistoryServiceImpl implements ProductPriceHistoryServic
 
     private final ProductRepository productRepository;
     private final ProductPriceHistoryRepository priceHistoryRepository;
+    private final ProductMapper productMapper;
 
     @Override
     @Transactional(readOnly = true)
@@ -33,7 +34,6 @@ public class ProductPriceHistoryServiceImpl implements ProductPriceHistoryServic
         return priceHistoryRepository.findAllByProductIdOrderByChangedAtDescIdDesc(
                 productId,
                 pageable
-        ).map(ProductMapper::toProductPriceHistoryResponse);
+        ).map(productMapper::toProductPriceHistoryResponse);
     }
-
 }
