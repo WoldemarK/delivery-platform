@@ -50,7 +50,7 @@ public class OrderStatusService {
 
         orderRepository.save(order);
 
-        var history = OrderStatusHistory.builder()
+        OrderStatusHistory history = OrderStatusHistory.builder()
                 .orderId(order.getId())
                 .previousStatus(previousStatus)
                 .newStatus(request.newStatus())
@@ -60,6 +60,7 @@ public class OrderStatusService {
                 .sagaId(request.sagaId())
                 .changedBy(request.changedBy())
                 .build();
+
         orderStatusHistoryRepository.save(history);
     }
 }

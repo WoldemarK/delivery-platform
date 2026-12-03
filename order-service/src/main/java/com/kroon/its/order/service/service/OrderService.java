@@ -6,14 +6,20 @@ import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
 import com.kroon.its.order.service.client.catalog.CatalogClient;
 import com.kroon.its.order.service.dto.CreateOrderItemRequest;
 import com.kroon.its.order.service.dto.CreateOrderRequest;
+import com.kroon.its.order.service.dto.OrderResponse;
+import com.kroon.its.order.service.entity.Order;
+import com.kroon.its.order.service.entity.OrderItem;
 import com.kroon.its.order.service.exception.MixedCurrencyException;
+import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
 
-import java.util.Objects;
-import java.util.Set;
+import java.math.BigDecimal;
+import java.util.*;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 
 
@@ -25,48 +31,75 @@ public class OrderService {
     private final OrderRepository orderRepository;
     private final CatalogClient catalogClient;
 
-    private PriceQuoteResponse getPriceQuote(CreateOrderRequest request
+    @Transactional
+    public OrderResponse createOrder(CreateOrderRequest request
     ) {
-        Objects.requireNonNull(request.items(), "Order items must not be null");
+        log.info("Starting order creation. Customer ID: {}, Items count: {}",
+                request.customerId(),
+                request.items().size()
+        );
 
-        PriceQuoteResponse response =
-                catalogClient.getPriceQuote(
-                        new PriceQuoteRequest(request.items()
-                                .stream()
-                                .map(CreateOrderItemRequest::productId)
-                                .toList()
-                        )
-                );
-
-        log.debug("Price quote response: {}", response);
-
-        return response;
-    }
-
-    private void validateUniqueProducts(CreateOrderRequest request
-    ) {
-        long uniqueCount = request.items()
+        PriceQuoteResponse priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(request.items()
                 .stream()
                 .map(CreateOrderItemRequest::productId)
-                .distinct()
-                .count();
+                .toList()));
 
-        if (uniqueCount != request.items().size()) {
-            throw new IllegalArgumentException("Order contains duplicate product IDs");
-        }
-    }
-
-    private String validateCurrency(PriceQuoteResponse priceQuote
-    ) {
-        Set<String> currencies = priceQuote.items()
-                .stream()
+        Set<String> currency = priceQuote.items().stream()
                 .map(PriceQuoteItemResponse::currency)
                 .collect(Collectors.toSet());
 
-        if (currencies.size() != 1) {
-            throw new MixedCurrencyException("Order items must have the same currency");
+        Order order = Order.builder()
+                .customerId(request.customerId())
+                .deliveryAddress(request.deliveryAddress())
+                .deliveryCity(request.deliveryCity())
+                .deliveryPostalCode(request.deliveryPostalCode())
+                .deliveryCountryCode(request.deliveryCountryCode())
+                .currency(currency.iterator().next())
+                .build();
+
+        BigDecimal totalAmount = populateOrderItems(order, request, priceQuote);
+
+        order.setTotalAmount(totalAmount);
+
+        Order savedOrder = orderRepository.save(order);
+
+        log.info("Order successfully created. Order ID: {}, Customer ID: {}",
+                savedOrder.getId(),
+                savedOrder.getCustomerId()
+        );
+
+        return OrderMapper.toOrderResponse(savedOrder);
+    }
+
+    private BigDecimal populateOrderItems(Order order, CreateOrderRequest request, PriceQuoteResponse priceQuote
+    ) {
+
+        Map<UUID, PriceQuoteItemResponse> quoteItems = priceQuote.items()
+                .stream()
+                .collect(Collectors.toMap(PriceQuoteItemResponse::productId, Function.identity()));
+
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (int position = 0; position < request.items().size(); position++) {
+            CreateOrderItemRequest requestItem = request.items().get(position);
+
+            PriceQuoteItemResponse quoteItem = quoteItems.get(requestItem.productId());
+
+            BigDecimal itemTotal = quoteItem.unitPrice().multiply(BigDecimal.valueOf(requestItem.quantity()));
+
+            totalAmount = totalAmount.add(itemTotal);
+
+            OrderItem orderItem = OrderItem.builder()
+                    .productId(quoteItem.productId())
+                    .itemName(quoteItem.productName())
+                    .quantity(requestItem.quantity())
+                    .unitPrice(quoteItem.unitPrice())
+                    .position(position)
+                    .build();
+
+            order.addItem(orderItem);
         }
 
-        return currencies.iterator().next();
+        return totalAmount;
     }
 }

@@ -34,7 +34,7 @@ public class PriceQuoteServiceImpl implements PriceQuoteService {
 
         List<UUID> productIds = request.productIds();
 
-        Map<UUID, Product> productsById = productRepository.findAllById(productIds)
+        Map<UUID, Product> productsById = productRepository.findAllById(request.productIds())
                 .stream()
                 .collect(Collectors.toMap(Product::getId, Function.identity()));
 
