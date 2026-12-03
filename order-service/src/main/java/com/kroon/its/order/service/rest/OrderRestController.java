@@ -5,6 +5,7 @@ import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.service.impl.OrderServiceImpl;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -21,6 +22,7 @@ public class OrderRestController {
     @PostMapping
     public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request
     ) {
-        return ResponseEntity.ok(orderService.createOrder(request));
+        return ResponseEntity.status(HttpStatus.CREATED)
+                .body(orderService.createOrder(request));
     }
 }
