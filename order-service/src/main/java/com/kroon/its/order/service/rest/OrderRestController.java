@@ -3,6 +3,7 @@ package com.kroon.its.order.service.rest;
 import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.service.impl.OrderServiceImpl;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -12,13 +13,13 @@ import org.springframework.web.bind.annotation.RestController;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("/api/")
+@RequestMapping("/api/v1/orders")
 public class OrderRestController {
 
     private final OrderServiceImpl orderService;
 
     @PostMapping
-    public ResponseEntity<OrderResponse> createOrder(@RequestBody CreateOrderRequest request
+    public ResponseEntity<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request
     ) {
         return ResponseEntity.ok(orderService.createOrder(request));
     }
