@@ -9,7 +9,6 @@ import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
-import com.kroon.its.order.service.exception.MixedCurrencyException;
 import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
 import lombok.RequiredArgsConstructor;
@@ -17,11 +16,12 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.awt.*;
 import java.math.BigDecimal;
 import java.util.*;
+import java.util.List;
 import java.util.function.Function;
 import java.util.stream.Collectors;
-
 
 @Slf4j
 @Service
@@ -32,58 +32,81 @@ public class OrderService {
     private final CatalogClient catalogClient;
 
     @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request
-    ) {
-        log.info("Starting order creation. Customer ID: {}, Items count: {}",
-                request.customerId(),
-                request.items().size()
-        );
+    public OrderResponse createOrder(CreateOrderRequest request) {
 
-        PriceQuoteResponse priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(request.items()
+        // 1. Проверяем входящий запрос
+        if (request.items().isEmpty()) {
+            throw new IllegalArgumentException("Order must contain at least one item");
+        }
+        // 2. Проверяем корректность позиций заказа
+        Set<UUID> requestedProductIds = request.items()
                 .stream()
+                .peek(item -> {
+                    if (item.quantity() <= 0) {
+                        throw new IllegalArgumentException("Product quantity must be greater than zero");
+                    }
+                })
                 .map(CreateOrderItemRequest::productId)
-                .toList()));
-
-        Set<String> currency = priceQuote.items().stream()
-                .map(PriceQuoteItemResponse::currency)
                 .collect(Collectors.toSet());
 
+        if (requestedProductIds.size() != request.items().size()) {
+            throw new IllegalArgumentException("Order contains duplicate product IDs");
+        }
+        // 3. Получаем идентификаторы товаров для Catalog Service
+        List<UUID> productIds = request.items()
+                .stream()
+                .map(CreateOrderItemRequest::productId)
+                .toList();
+
+        // 4. Получаем актуальную информацию о товарах и ценах
+        PriceQuoteResponse priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(productIds));
+
+        // 5. Проверяем ответ Catalog Service
+        if (priceQuote.items().isEmpty()) {
+            throw new IllegalStateException("Catalog returned an empty price quote");
+        }
+        Map<UUID, PriceQuoteItemResponse> quoteItems = priceQuote.items().stream()
+                .collect(Collectors.toMap(PriceQuoteItemResponse::productId, Function.identity()));
+
+        // Проверяем, что Catalog вернул ровно те товары, которые мы запросили
+        if (!quoteItems.keySet().equals(requestedProductIds)) {
+            throw new IllegalStateException("Catalog response does not match requested products");
+        }
+        // 6. Проверяем валюту товаров
+        Set<String> currencies = quoteItems.values().stream()
+                .map(item -> {
+                    if (item.currency() == null || item.currency().isBlank()) {
+                        throw new IllegalStateException("Catalog returned product without currency: " + item.productId());
+                    }
+                    return item.currency();
+                }).collect(Collectors.toSet());
+
+        String currency = currencies.iterator().next();
+
+        // 7. Формируем заказ
         Order order = Order.builder()
                 .customerId(request.customerId())
                 .deliveryAddress(request.deliveryAddress())
                 .deliveryCity(request.deliveryCity())
                 .deliveryPostalCode(request.deliveryPostalCode())
                 .deliveryCountryCode(request.deliveryCountryCode())
-                .currency(currency.iterator().next())
+                .currency(currency)
                 .build();
 
-        BigDecimal totalAmount = populateOrderItems(order, request, priceQuote);
-
-        order.setTotalAmount(totalAmount);
-
-        Order savedOrder = orderRepository.save(order);
-
-        log.info("Order successfully created. Order ID: {}, Customer ID: {}",
-                savedOrder.getId(),
-                savedOrder.getCustomerId()
-        );
-
-        return OrderMapper.toOrderResponse(savedOrder);
-    }
-
-    private BigDecimal populateOrderItems(Order order, CreateOrderRequest request, PriceQuoteResponse priceQuote
-    ) {
-
-        Map<UUID, PriceQuoteItemResponse> quoteItems = priceQuote.items()
-                .stream()
-                .collect(Collectors.toMap(PriceQuoteItemResponse::productId, Function.identity()));
-
+        // 8. Формируем позиции заказа и рассчитываем итоговую стоимость
         BigDecimal totalAmount = BigDecimal.ZERO;
 
         for (int position = 0; position < request.items().size(); position++) {
+
             CreateOrderItemRequest requestItem = request.items().get(position);
 
             PriceQuoteItemResponse quoteItem = quoteItems.get(requestItem.productId());
+
+            Objects.requireNonNull(quoteItem.unitPrice(), "Product unit price must not be null");
+
+            if (quoteItem.unitPrice().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalStateException("Product price cannot be negative: " + quoteItem.productId());
+            }
 
             BigDecimal itemTotal = quoteItem.unitPrice().multiply(BigDecimal.valueOf(requestItem.quantity()));
 
@@ -100,6 +123,21 @@ public class OrderService {
             order.addItem(orderItem);
         }
 
-        return totalAmount;
+        // 9. Устанавливаем итоговую стоимость
+        order.setTotalAmount(totalAmount);
+
+        // 10. Сохраняем заказ
+        Order savedOrder = orderRepository.save(order);
+
+        // 11. Возвращаем ответ клиенту
+        log.info(
+                "Order created successfully. Order ID: {}, Customer ID: {}, Total: {} {}",
+                savedOrder.getId(),
+                savedOrder.getCustomerId(),
+                savedOrder.getTotalAmount(),
+                savedOrder.getCurrency()
+        );
+
+        return OrderMapper.toOrderResponse(savedOrder);
     }
 }
