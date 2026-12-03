@@ -42,6 +42,4 @@ public final class OrderMapper {
                 .items(orderItemResponses)
                 .build();
     }
-
-
 }
