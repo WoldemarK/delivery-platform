@@ -71,12 +71,7 @@ public class OrderService {
             );
         }
 
-        List<UUID> productIds = request.items()
-                .stream()
-                .map(CreateOrderItemRequest::productId)
-                .toList();
-
-        PriceQuoteResponse priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(productIds));
+        PriceQuoteResponse priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(requestedProductIds.stream().toList()));
 
         Objects.requireNonNull(priceQuote, "Catalog returned null price quote");
         Objects.requireNonNull(priceQuote.items(), "Catalog returned null price quote items");
