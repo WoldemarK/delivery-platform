@@ -8,6 +8,7 @@ import com.kroon.its.order.service.exception.OrderNotFoundException;
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.OrderStatusHistoryRepository;
 
+import com.kroon.its.order.service.service.impl.OrderStatusServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -35,7 +36,7 @@ class OrderStatusServiceTest {
     private OrderStatusHistoryRepository orderStatusHistoryRepository;
 
     @InjectMocks
-    private OrderStatusService orderStatusService;
+    private OrderStatusServiceImpl orderStatusService;
 
     private UUID orderId;
     private UUID correlationId;

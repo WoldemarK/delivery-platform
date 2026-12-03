@@ -10,6 +10,7 @@ import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
 import com.kroon.its.order.service.exception.MixedCurrencyException;
 import com.kroon.its.order.service.repository.OrderRepository;
+import com.kroon.its.order.service.service.impl.OrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -49,7 +50,7 @@ class OrderServiceTest {
     private CatalogClient catalogClient;
 
     @InjectMocks
-    private OrderService orderService;
+    private OrderServiceImpl orderService;
 
     private static CreateOrderRequest request(List<CreateOrderItemRequest> items
     ) {
