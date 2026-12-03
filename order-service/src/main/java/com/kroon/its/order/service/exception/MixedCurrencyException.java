@@ -1,4 +1,4 @@
-package com.kroon.its.order.service.config;
+package com.kroon.its.order.service.exception;
 
 public class MixedCurrencyException extends  RuntimeException {
 
