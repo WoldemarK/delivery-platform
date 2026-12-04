@@ -13,12 +13,8 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
-
 import static org.mockito.ArgumentMatchers.anyString;
-import static org.mockito.Mockito.verify;
-import static org.mockito.Mockito.verifyNoInteractions;
-import static org.mockito.Mockito.when;
-import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
 class DeliveryDetailsValidatorTest {
@@ -112,7 +108,7 @@ class DeliveryDetailsValidatorTest {
         mockConstraintViolation();
 
         CreateOrderRequest request = request(
-                com.kroon.its.order.service.entity.DeliveryType.HOME_DELIVERY,
+                DeliveryType.HOME_DELIVERY,
                 UUID.randomUUID(),
                 "Street 1",
                 "Helsinki",
@@ -131,7 +127,7 @@ class DeliveryDetailsValidatorTest {
         mockConstraintViolation();
 
         CreateOrderRequest request = request(
-                com.kroon.its.order.service.entity.DeliveryType.HOME_DELIVERY,
+                DeliveryType.HOME_DELIVERY,
                 null,
                 null,
                 "Helsinki",

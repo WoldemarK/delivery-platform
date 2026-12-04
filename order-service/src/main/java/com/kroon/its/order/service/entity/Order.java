@@ -74,6 +74,12 @@ public class Order {
     @OrderBy("position ASC")
     private List<OrderItem> items = new ArrayList<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "delivery_type", nullable = false, length = 30)
+    private DeliveryType deliveryType;
+
+    @Column(name = "pickup_point_id")
+    private UUID pickupPointId;
 
     @PrePersist
     protected void onCreate() {
@@ -101,5 +107,4 @@ public class Order {
         items.remove(item);
         item.setOrder(null);
     }
-
 }
