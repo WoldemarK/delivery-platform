@@ -29,6 +29,7 @@ import java.math.BigDecimal;
 import java.util.List;
 import java.util.UUID;
 
+import static com.kroon.its.order.service.entity.DeliveryType.PICKUP;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -56,12 +57,15 @@ class OrderServiceTest {
     ) {
         return new CreateOrderRequest(
                 CUSTOMER_ID,
+                PICKUP,
+                UUID.randomUUID(),
                 "Main street 1",
                 "Amsterdam",
                 "1000AA",
                 "NL",
                 items
         );
+
     }
 
     private static CreateOrderRequest.Item item(UUID productId,
