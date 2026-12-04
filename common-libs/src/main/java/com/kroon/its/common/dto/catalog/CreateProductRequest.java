@@ -2,7 +2,8 @@ package com.kroon.its.common.dto.catalog;
 
 import com.kroon.its.common.dto.catalog.conf.CurrencyCode;
 import com.kroon.its.common.dto.catalog.conf.Price;
-import jakarta.validation.constraints.*;
+import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import lombok.Builder;
 
 import java.math.BigDecimal;
