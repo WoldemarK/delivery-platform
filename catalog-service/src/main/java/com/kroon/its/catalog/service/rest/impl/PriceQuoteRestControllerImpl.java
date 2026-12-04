@@ -4,7 +4,6 @@ import com.kroon.its.catalog.service.rest.PriceQuoteRestController;
 import com.kroon.its.catalog.service.service.PriceQuoteService;
 import com.kroon.its.common.dto.catalog.PriceQuoteRequest;
 import com.kroon.its.common.dto.catalog.PriceQuoteResponse;
-import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.*;
 
@@ -17,7 +16,7 @@ public class PriceQuoteRestControllerImpl implements PriceQuoteRestController {
 
     @Override
     @PostMapping("/price-quote")
-    public PriceQuoteResponse getPriceQuote(@Valid @RequestBody PriceQuoteRequest request) {
+    public PriceQuoteResponse getPriceQuote(@RequestBody PriceQuoteRequest request) {
         return priceQuoteService.getPriceQuote(request);
     }
 }
