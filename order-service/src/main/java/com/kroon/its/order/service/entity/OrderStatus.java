@@ -12,4 +12,18 @@ public enum OrderStatus {
     CANCEL_REQUESTED,
     CANCELLED,
     RETURNED
+
+    /*
+    Статус  Значение
+NEW Заказ создан и сохранён
+PROCESSING  Выполняется Saga, ожидается создание доставки
+CONFIRMED   Доставка создана, заказ подтверждён
+IN_DELIVERY Заказ передан в доставку
+DELIVERY_FAILED Попытка доставки завершилась неудачно
+RETURNING   Заказ возвращается отправителю
+DELIVERED   Заказ успешно доставлен
+CANCEL_REQUESTED    Запрошена отмена заказа
+CANCELLED   Заказ отменён
+RETURNED    Заказ возвращён отправителю
+     */
 }

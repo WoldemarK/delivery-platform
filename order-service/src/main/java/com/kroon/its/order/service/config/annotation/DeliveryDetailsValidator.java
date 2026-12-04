@@ -45,19 +45,13 @@ public class DeliveryDetailsValidator implements ConstraintValidator<ValidDelive
             valid = false;
         }
 
-        if (request.deliveryAddress() == null
-                || request.deliveryAddress().isBlank()) {
+        if (request.deliveryAddress() == null || request.deliveryAddress().isBlank()) {
             addViolation(context, "deliveryAddress", "Delivery address is required");
             valid = false;
         }
 
         if (request.deliveryCity() == null || request.deliveryCity().isBlank()) {
             addViolation(context, "deliveryCity", "Delivery city is required");
-            valid = false;
-        }
-
-        if (request.deliveryPostalCode() == null || request.deliveryPostalCode().isBlank()) {
-            addViolation(context, "deliveryPostalCode", "Postal code is required");
             valid = false;
         }
 
