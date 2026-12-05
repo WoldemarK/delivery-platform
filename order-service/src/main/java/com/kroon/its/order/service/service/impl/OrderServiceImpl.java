@@ -2,7 +2,6 @@ package com.kroon.its.order.service.service.impl;
 
 import com.kroon.its.common.dto.catalog.PriceQuoteItemResponse;
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteRequest;
-import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
 import com.kroon.its.order.service.client.catalog.CatalogClient;
 import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
@@ -36,10 +35,9 @@ public class OrderServiceImpl implements OrderService {
 
     @Override
     @Transactional
-    public OrderResponse createOrder(CreateOrderRequest request) {
-
-        Objects.requireNonNull(request, "Order request must not be null");
-        Objects.requireNonNull(request.items(), "Order items must not be null");
+    public OrderResponse createOrder(CreateOrderRequest request
+    ) {
+        validateRequest(request);
 
         log.info(
                 "Starting order creation. Customer ID: {}, Items count: {}",
@@ -47,34 +45,60 @@ public class OrderServiceImpl implements OrderService {
                 request.items().size()
         );
 
+        Set<UUID> productIds = extractProductIds(request);
+
+        Map<UUID, PriceQuoteItemResponse> quoteItems = getPriceQuoteItems(productIds);
+
+        String currency = resolveCurrency(quoteItems);
+
+        Order order = buildOrder(request, currency);
+
+        calculateOrderItems(request, quoteItems, order);
+
+        Order savedOrder = orderRepository.save(order);
+
+        logOrderCreation(savedOrder);
+
+        return orderMapper.toOrderResponse(savedOrder);
+    }
+
+    private void validateRequest(CreateOrderRequest request
+    ) {
+        Objects.requireNonNull(request, "Order request must not be null");
+        Objects.requireNonNull(request.items(), "Order items must not be null");
+
         if (request.items().isEmpty()) {
             throw new IllegalArgumentException("Order must contain at least one item");
         }
+    }
 
-        Set<UUID> requestedProductIds = request.items()
+    private Set<UUID> extractProductIds(CreateOrderRequest request
+    ) {
+        Set<UUID> productIds = request.items()
                 .stream()
-                .peek(item -> {
-                    Objects.requireNonNull(
-                            item.productId(),
-                            "Product ID must not be null"
-                    );
-
-                    if (item.quantity() == null || item.quantity() <= 0) {
-                        throw new IllegalArgumentException(
-                                "Product quantity must be greater than zero"
-                        );
-                    }
-                })
+                .peek(this::validateOrderItem)
                 .map(CreateOrderRequest.Item::productId)
                 .collect(Collectors.toSet());
 
-        if (requestedProductIds.size() != request.items().size()) {
-            throw new IllegalArgumentException(
-                    "Order contains duplicate product IDs"
-            );
+        if (productIds.size() != request.items().size()) {
+            throw new IllegalArgumentException("Order contains duplicate product IDs");
         }
 
-        PriceQuoteResponse priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(requestedProductIds.stream().toList()));
+        return productIds;
+    }
+
+    private void validateOrderItem(CreateOrderRequest.Item item
+    ) {
+        Objects.requireNonNull(item.productId(), "Product ID must not be null");
+
+        if (item.quantity() == null || item.quantity() <= 0) {
+            throw new IllegalArgumentException("Product quantity must be greater than zero");
+        }
+    }
+
+    private Map<UUID, PriceQuoteItemResponse> getPriceQuoteItems(Set<UUID> productIds
+    ) {
+        var priceQuote = catalogClient.getPriceQuote(new PriceQuoteRequest(productIds.stream().toList()));
 
         Objects.requireNonNull(priceQuote, "Catalog returned null price quote");
         Objects.requireNonNull(priceQuote.items(), "Catalog returned null price quote items");
@@ -85,77 +109,109 @@ public class OrderServiceImpl implements OrderService {
 
         Map<UUID, PriceQuoteItemResponse> quoteItems = priceQuote.items()
                 .stream()
-                .collect(Collectors.toMap(PriceQuoteItemResponse::productId, Function.identity()));
+                .collect(Collectors.toMap(
+                        PriceQuoteItemResponse::productId,
+                        Function.identity()
+                ));
 
-        if (!quoteItems.keySet().equals(requestedProductIds)) {
+        if (!quoteItems.keySet().equals(productIds)) {
             throw new IllegalStateException("Catalog response does not match requested products");
         }
 
+        return quoteItems;
+    }
+
+    private String resolveCurrency(Map<UUID, PriceQuoteItemResponse> quoteItems
+    ) {
         Set<String> currencies = quoteItems.values()
                 .stream()
-                .map(item -> {
-                    if (item.currency() == null || item.currency().isBlank()) {
-                        throw new IllegalStateException("Catalog returned product without currency: " + item.productId());
-                    }
-                    return item.currency();
-                }).collect(Collectors.toSet());
+                .map(this::extractCurrency)
+                .collect(Collectors.toSet());
 
         if (currencies.size() != 1) {
             throw new MixedCurrencyException("Order items must have the same currency");
         }
 
-        String currency = currencies.iterator().next();
+        return currencies.iterator().next();
+    }
 
-        Order order = Order.builder()
+    private String extractCurrency(PriceQuoteItemResponse item
+    ) {
+        if (item.currency() == null || item.currency().isBlank()) {
+            throw new IllegalStateException("Catalog returned product without currency: " + item.productId());
+        }
+
+        return item.currency();
+    }
+
+    private void calculateOrderItems(CreateOrderRequest request,
+                                     Map<UUID, PriceQuoteItemResponse> quoteItems,
+                                     Order order
+    ) {
+        BigDecimal totalAmount = BigDecimal.ZERO;
+
+        for (int position = 0; position < request.items().size(); position++
+        ) {
+            CreateOrderRequest.Item requestItem = request.items().get(position);
+
+            PriceQuoteItemResponse quoteItem = quoteItems.get(requestItem.productId());
+
+            validateUnitPrice(quoteItem);
+
+            BigDecimal itemTotal = quoteItem.unitPrice().multiply(BigDecimal.valueOf(requestItem.quantity()));
+
+            totalAmount = totalAmount.add(itemTotal);
+
+            order.addItem(buildOrderItem(quoteItem, requestItem, position));
+        }
+
+        order.setTotalAmount(totalAmount);
+    }
+
+    private void validateUnitPrice(PriceQuoteItemResponse quoteItem
+    ) {
+        Objects.requireNonNull(quoteItem.unitPrice(), "Product unit price must not be null");
+
+        if (quoteItem.unitPrice().compareTo(BigDecimal.ZERO) < 0) {
+            throw new IllegalStateException("Product price cannot be negative: " + quoteItem.productId());
+        }
+    }
+
+    private OrderItem buildOrderItem(PriceQuoteItemResponse quoteItem,
+                                     CreateOrderRequest.Item requestItem,
+                                     int position
+    ) {
+        return OrderItem.builder()
+                .productId(quoteItem.productId())
+                .itemName(quoteItem.productName())
+                .quantity(requestItem.quantity())
+                .unitPrice(quoteItem.unitPrice())
+                .position(position)
+                .build();
+    }
+
+    private Order buildOrder(CreateOrderRequest request, String currency
+    ) {
+        return Order.builder()
                 .customerId(request.customerId())
+                .deliveryType(request.deliveryType())
+                .pickupPointId(request.pickupPointId())
                 .deliveryAddress(request.deliveryAddress())
                 .deliveryCity(request.deliveryCity())
                 .deliveryPostalCode(request.deliveryPostalCode())
                 .deliveryCountryCode(request.deliveryCountryCode())
                 .currency(currency)
                 .build();
+    }
 
-        BigDecimal totalAmount = BigDecimal.ZERO;
-
-        for (int position = 0; position < request.items().size(); position++) {
-
-            CreateOrderRequest.Item requestItem = request.items().get(position);
-
-            PriceQuoteItemResponse quoteItem = quoteItems.get(requestItem.productId());
-
-            Objects.requireNonNull(quoteItem.unitPrice(), "Product unit price must not be null");
-
-            if (quoteItem.unitPrice().compareTo(BigDecimal.ZERO) < 0) {
-                throw new IllegalStateException("Product price cannot be negative: " + quoteItem.productId());
-            }
-
-            BigDecimal itemTotal = quoteItem.unitPrice().multiply(BigDecimal.valueOf(requestItem.quantity()));
-
-            totalAmount = totalAmount.add(itemTotal);
-
-            OrderItem orderItem = OrderItem.builder()
-                    .productId(quoteItem.productId())
-                    .itemName(quoteItem.productName())
-                    .quantity(requestItem.quantity())
-                    .unitPrice(quoteItem.unitPrice())
-                    .position(position)
-                    .build();
-
-            order.addItem(orderItem);
-        }
-
-        order.setTotalAmount(totalAmount);
-
-        Order savedOrder = orderRepository.save(order);
-
+    private void logOrderCreation(Order order
+    ) {
         log.info(
                 "Order created successfully. Order ID: {}, Customer ID: {}, Total: {} {}",
-                savedOrder.getId(),
-                savedOrder.getCustomerId(),
-                savedOrder.getTotalAmount(),
-                savedOrder.getCurrency()
+                order.getId(),
+                order.getCustomerId(),
+                order.getTotalAmount(),
+                order.getCurrency()
         );
-
-        return orderMapper.toOrderResponse(savedOrder);
     }
 }
