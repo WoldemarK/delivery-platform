@@ -1,5 +1,6 @@
 package com.kroon.its.order.service.dto;
 
+import com.kroon.its.order.service.entity.DeliveryType;
 import com.kroon.its.order.service.entity.OrderStatus;
 import io.swagger.v3.oas.annotations.media.Schema;
 import lombok.Builder;
@@ -37,7 +38,25 @@ public record OrderResponse(
         Instant createdAt,
 
         @Schema(description = "List of products included in the order")
-        List<Item> items
+        List<Item> items,
+
+        @Schema(description = "Delivery type", example = "PICKUP")
+        DeliveryType deliveryType,
+
+        @Schema(description = "Pickup point UUID")
+        UUID pickupPointId,
+
+        @Schema(description = "Full delivery address")
+        String deliveryAddress,
+
+        @Schema(description = "Delivery city")
+        String deliveryCity,
+
+        @Schema(description = "Delivery postal code")
+        String deliveryPostalCode,
+
+        @Schema(description = "ISO 3166-1 alpha-2 country code", example = "FI")
+        String deliveryCountryCode
 ) {
 
     @Schema(description = "Order item details")

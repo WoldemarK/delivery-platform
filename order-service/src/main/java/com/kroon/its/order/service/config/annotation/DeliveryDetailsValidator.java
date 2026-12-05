@@ -4,7 +4,8 @@ import com.kroon.its.order.service.dto.CreateOrderRequest;
 import jakarta.validation.ConstraintValidator;
 import jakarta.validation.ConstraintValidatorContext;
 
-public class DeliveryDetailsValidator implements ConstraintValidator<ValidDeliveryDetails, CreateOrderRequest> {
+public class DeliveryDetailsValidator implements
+        ConstraintValidator<ValidDeliveryDetails, CreateOrderRequest> {
 
     @Override
     public boolean isValid(CreateOrderRequest request, ConstraintValidatorContext context
@@ -23,13 +24,27 @@ public class DeliveryDetailsValidator implements ConstraintValidator<ValidDelive
     ) {
         boolean valid = true;
 
-        if (request.pickupPointId() == null) {
-            addViolation(context, "pickupPointId", "Pickup point is required for PICKUP");
+        if (request.deliveryAddress() != null) {
+            addViolation(context, "deliveryAddress",
+                    "Delivery address must not be specified for PICKUP");
             valid = false;
         }
 
-        if (hasDeliveryAddress(request)) {
-            addViolation(context, "deliveryAddress", "Delivery address must not be specified for PICKUP");
+        if (request.deliveryCity() != null) {
+            addViolation(context, "deliveryCity",
+                    "Delivery city must not be specified for PICKUP");
+            valid = false;
+        }
+
+        if (request.deliveryPostalCode() != null) {
+            addViolation(context, "deliveryPostalCode",
+                    "Postal code must not be specified for PICKUP");
+            valid = false;
+        }
+
+        if (request.deliveryCountryCode() != null) {
+            addViolation(context, "deliveryCountryCode",
+                    "Country code must not be specified for PICKUP");
             valid = false;
         }
 

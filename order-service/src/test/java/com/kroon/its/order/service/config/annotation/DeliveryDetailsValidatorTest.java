@@ -48,25 +48,6 @@ class DeliveryDetailsValidatorTest {
     }
 
     @Test
-    void shouldReturnFalseWhenPickupPointIsNull(
-    ) {
-        mockConstraintViolation();
-
-        CreateOrderRequest request = request(
-                DeliveryType.PICKUP,
-                null,
-                null,
-                null,
-                null,
-                null
-        );
-
-        assertFalse(validator.isValid(request, context));
-
-        verifyViolation("pickupPointId");
-    }
-
-    @Test
     void shouldReturnFalseWhenDeliveryAddressSpecifiedForPickup(
     ) {
         mockConstraintViolation();
