@@ -4,6 +4,7 @@ import com.kroon.its.order.service.command.ChangeOrderStatusCommand;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderStatus;
 import com.kroon.its.order.service.entity.OrderStatusHistory;
+import com.kroon.its.order.service.exception.InvalidOrderStatusTransitionException;
 import com.kroon.its.order.service.exception.OrderNotFoundException;
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.OrderStatusHistoryRepository;
@@ -176,5 +177,30 @@ class OrderStatusServiceTest {
         assertThat(history.getCorrelationId()).isNull();
         assertThat(history.getSagaId()).isNull();
         assertThat(history.getChangedBy()).isNull();
+    }
+
+    @Test
+    @DisplayName("Should reject invalid order status transition")
+    void shouldRejectInvalidStatusTransition(
+    ) {
+        var order = Order.builder()
+                .id(orderId)
+                .status(OrderStatus.NEW)
+                .build();
+
+        var request = ChangeOrderStatusCommand.builder()
+                .orderId(orderId)
+                .newStatus(OrderStatus.DELIVERED)
+                .source("ORDER_SERVICE")
+                .build();
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderStatusService.changeStatus(request))
+                .isInstanceOf(InvalidOrderStatusTransitionException.class);
+        assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
+
+        verify(orderRepository, never()).save(any(Order.class));
+        verify(orderStatusHistoryRepository, never()).save(any(OrderStatusHistory.class));
     }
 }

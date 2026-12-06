@@ -4,6 +4,7 @@ import com.kroon.its.order.service.command.ChangeOrderStatusCommand;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderStatus;
 import com.kroon.its.order.service.entity.OrderStatusHistory;
+import com.kroon.its.order.service.exception.InvalidOrderStatusTransitionException;
 import com.kroon.its.order.service.exception.OrderNotFoundException;
 
 import com.kroon.its.order.service.repository.OrderRepository;
@@ -26,6 +27,7 @@ public class OrderStatusServiceImpl implements OrderStatusService {
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
 
+
     @Override
     @Transactional
     public void changeStatus(@Valid ChangeOrderStatusCommand request
@@ -46,6 +48,13 @@ public class OrderStatusServiceImpl implements OrderStatusService {
         if (previousStatus == request.newStatus()) {
             return;
         }
+
+        if (!isTransitionAllowed(previousStatus, request.newStatus())) {
+            throw new InvalidOrderStatusTransitionException(
+                    previousStatus.name(),
+                    request.newStatus().name()
+            );
+        }
         order.setStatus(request.newStatus());
 
         orderRepository.save(order);
@@ -62,6 +71,28 @@ public class OrderStatusServiceImpl implements OrderStatusService {
                 .build();
 
         orderStatusHistoryRepository.save(history);
+    }
+
+    private boolean isTransitionAllowed(OrderStatus currentStatus, OrderStatus newStatus) {
+        return switch (currentStatus) {
+            case NEW -> newStatus == OrderStatus.PROCESSING
+                    || newStatus == OrderStatus.CANCEL_REQUESTED;
+            case PROCESSING -> newStatus == OrderStatus.CONFIRMED
+                    || newStatus == OrderStatus.CANCEL_REQUESTED;
+            case CONFIRMED -> newStatus == OrderStatus.IN_DELIVERY
+                    || newStatus == OrderStatus.CANCEL_REQUESTED;
+            case IN_DELIVERY -> newStatus == OrderStatus.DELIVERY_FAILED
+                    || newStatus == OrderStatus.DELIVERED
+                    || newStatus == OrderStatus.RETURNING
+                    || newStatus == OrderStatus.CANCEL_REQUESTED;
+            case DELIVERY_FAILED -> newStatus == OrderStatus.IN_DELIVERY
+                    || newStatus == OrderStatus.RETURNING
+                    || newStatus == OrderStatus.CANCEL_REQUESTED;
+            case RETURNING -> newStatus == OrderStatus.RETURNED;
+            case CANCEL_REQUESTED -> newStatus == OrderStatus.CANCELLED
+                    || newStatus == OrderStatus.DELIVERED;
+            case DELIVERED, CANCELLED, RETURNED -> false;
+        };
     }
 }
 

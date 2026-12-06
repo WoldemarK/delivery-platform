@@ -7,6 +7,7 @@ import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
+import com.kroon.its.order.service.entity.OrderStatus;
 import com.kroon.its.order.service.exception.MixedCurrencyException;
 import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
@@ -214,4 +215,6 @@ public class OrderServiceImpl implements OrderService {
                 order.getCurrency()
         );
     }
+
+
 }
