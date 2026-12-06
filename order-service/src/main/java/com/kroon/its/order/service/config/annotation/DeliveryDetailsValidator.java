@@ -47,7 +47,11 @@ public class DeliveryDetailsValidator implements
                     "Country code must not be specified for PICKUP");
             valid = false;
         }
-
+        if (request.pickupPointId() == null) {
+            addViolation(context, "pickupPointId",
+                    "Pickup point is required for PICKUP");
+            valid = false;
+        }
         return valid;
     }
 
@@ -76,13 +80,6 @@ public class DeliveryDetailsValidator implements
         }
 
         return valid;
-    }
-
-    private boolean hasDeliveryAddress(CreateOrderRequest request) {
-        return request.deliveryAddress() != null
-                || request.deliveryCity() != null
-                || request.deliveryPostalCode() != null
-                || request.deliveryCountryCode() != null;
     }
 
     private void addViolation(ConstraintValidatorContext context, String property, String message
