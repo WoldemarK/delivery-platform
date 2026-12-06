@@ -27,17 +27,17 @@ public class Order {
     @Column(name = "customer_id", nullable = false)
     private UUID customerId;
 
-    @Column(name = "delivery_address", nullable = false, length = 500)
+    @Column(name = "delivery_address", length = 500)
     private String deliveryAddress;
 
-    @Column(name = "delivery_city", nullable = false, length = 150)
+    @Column(name = "delivery_city", length = 150)
     private String deliveryCity;
 
     @Column(name = "delivery_postal_code", length = 20)
     private String deliveryPostalCode;
 
     @JdbcTypeCode(SqlTypes.CHAR)
-    @Column(name = "delivery_country_code", nullable = false, columnDefinition = "CHAR(2)")
+    @Column(name = "delivery_country_code", columnDefinition = "CHAR(2)")
     private String deliveryCountryCode;
 
     @Column(name = "total_amount", nullable = false, precision = 12, scale = 2)
