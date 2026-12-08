@@ -1,4 +1,4 @@
-package com.kroon.its.order.service.client.catalog;
+package com.kroon.its.order.service.config.client;
 
 
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteRequest;

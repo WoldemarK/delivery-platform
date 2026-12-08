@@ -9,6 +9,7 @@ import org.springframework.http.MediaType;
 import org.springframework.http.client.HttpComponentsClientHttpRequestFactory;
 import org.springframework.web.client.RestClient;
 
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 
 @Configuration
@@ -29,18 +30,27 @@ public class RestClientConfig {
         factory.setConnectionRequestTimeout(
                 Duration.ofMillis(properties.timeout().connectionRequest())
         );
-        factory.setReadTimeout(
-                Duration.ofMillis(properties.timeout().read())
-        );
+        factory.setReadTimeout(Duration.ofMillis(properties.timeout().read()));
 
         return builder
                 .baseUrl(properties.baseUrl())
                 .requestFactory(factory)
-                .defaultHeader(HttpHeaders.CONTENT_TYPE, MediaType.APPLICATION_JSON_VALUE)
-                .defaultHeader(HttpHeaders.ACCEPT, MediaType.APPLICATION_JSON_VALUE)
+                .defaultHeader(HttpHeaders.CONTENT_TYPE,
+                        MediaType.APPLICATION_JSON_VALUE
+                )
+                .defaultHeader(HttpHeaders.ACCEPT,
+                        MediaType.APPLICATION_JSON_VALUE
+                )
                 .defaultStatusHandler(HttpStatusCode::isError,
                         (request, response) -> {
-                            throw new CatalogServiceException("Catalog service returned: " + response.getStatusCode());
+                            String responseBody = new String(
+                                    response.getBody().readAllBytes(),
+                                    StandardCharsets.UTF_8
+                            );
+                            throw new CatalogServiceException(
+                                    response.getStatusCode(),
+                                    responseBody
+                            );
                         }
                 )
                 .build();

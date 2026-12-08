@@ -1,10 +1,10 @@
-package com.kroon.its.catalog.service.exception;
+    package com.kroon.its.catalog.service.exception;
 
-import java.util.UUID;
+    import java.util.UUID;
 
-public class ProductNotActiveException extends RuntimeException {
+    public class ProductNotActiveException extends RuntimeException {
 
-    public ProductNotActiveException(UUID productId) {
-        super("Product is not active: " + productId);
+        public ProductNotActiveException(UUID productId) {
+            super("Product is not active: " + productId);
+        }
     }
-}

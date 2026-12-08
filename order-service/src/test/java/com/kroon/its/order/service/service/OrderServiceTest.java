@@ -2,7 +2,7 @@ package com.kroon.its.order.service.service;
 
 import com.kroon.its.common.dto.catalog.PriceQuoteItemResponse;
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
-import com.kroon.its.order.service.client.catalog.CatalogClient;
+import com.kroon.its.order.service.config.client.CatalogClient;
 import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;

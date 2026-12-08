@@ -1,10 +1,10 @@
-package com.kroon.its.catalog.service.exception;
+    package com.kroon.its.catalog.service.exception;
 
-import java.util.UUID;
+    import java.util.UUID;
 
-public class ProductNotFoundException extends RuntimeException {
+    public class ProductNotFoundException extends RuntimeException {
 
-    public ProductNotFoundException(UUID productId) {
-        super("Could not find product with id: " + productId);
+        public ProductNotFoundException(UUID productId) {
+            super("Could not find product with id: " + productId);
+        }
     }
-}

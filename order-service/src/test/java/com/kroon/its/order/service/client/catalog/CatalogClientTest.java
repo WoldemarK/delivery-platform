@@ -2,6 +2,7 @@ package com.kroon.its.order.service.client.catalog;
 
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteRequest;
 import com.kroon.its.common.dto.order.client.catalog.PriceQuoteResponse;
+import com.kroon.its.order.service.config.client.CatalogClient;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpMethod;
