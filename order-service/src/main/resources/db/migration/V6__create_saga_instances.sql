@@ -10,5 +10,7 @@ CREATE TABLE saga_instances
     updated_at     TIMESTAMP WITH TIME ZONE NOT NULL,
     version        BIGINT                   NOT NULL DEFAULT 0,
 
-    CONSTRAINT uk_saga_order_type  UNIQUE (order_id, saga_type)
+    CONSTRAINT uk_saga_order_type UNIQUE (order_id, saga_type),
+    CONSTRAINT fk_saga_instances_order
+        FOREIGN KEY (order_id) REFERENCES orders (id)
 );
