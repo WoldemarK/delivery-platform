@@ -9,10 +9,12 @@ import com.kroon.its.order.service.exception.OrderNotFoundException;
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.OrderStatusHistoryRepository;
 import com.kroon.its.order.service.service.impl.OrderStatusServiceImpl;
-import org.junit.jupiter.api.BeforeEach;
-import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.MethodSource;
 import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
@@ -20,14 +22,14 @@ import org.mockito.junit.jupiter.MockitoExtension;
 
 import java.util.Optional;
 import java.util.UUID;
+import java.util.stream.Stream;
 
-import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
-import static org.mockito.ArgumentMatchers.any;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThat;
+import static org.assertj.core.api.AssertionsForClassTypes.assertThatThrownBy;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
-class OrderStatusServiceTest {
+class OrderStatusServiceImplTest {
 
     @Mock
     private OrderRepository orderRepository;
@@ -38,40 +40,19 @@ class OrderStatusServiceTest {
     @InjectMocks
     private OrderStatusServiceImpl orderStatusService;
 
-    private UUID orderId;
-    private UUID correlationId;
-    private UUID sagaId;
-
-    @BeforeEach
-    void setUp() {
-        orderId = UUID.randomUUID();
-        correlationId = UUID.randomUUID();
-        sagaId = UUID.randomUUID();
-    }
-
     @Test
-    @DisplayName("Should change order status and save status history")
-    void shouldChangeOrderStatus(
-
+    void shouldChangeStatusAndSaveHistory(
     ) {
+        var orderId = UUID.randomUUID();
 
         var order = Order.builder()
                 .id(orderId)
                 .status(OrderStatus.NEW)
                 .build();
 
-        var request = ChangeOrderStatusCommand.builder()
-                .orderId(orderId)
-                .newStatus(OrderStatus.PROCESSING)
-                .source("ORDER_SERVICE")
-                .reason("Payment completed")
-                .correlationId(correlationId)
-                .sagaId(sagaId)
-                .changedBy("system")
-                .build();
+        var request = createCommand(orderId, OrderStatus.PROCESSING);
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
 
         orderStatusService.changeStatus(request);
 
@@ -79,40 +60,33 @@ class OrderStatusServiceTest {
 
         verify(orderRepository).save(order);
 
-        var historyCaptor = ArgumentCaptor.forClass(OrderStatusHistory.class);
+        var captor = ArgumentCaptor.forClass(OrderStatusHistory.class);
 
-        verify(orderStatusHistoryRepository).save(historyCaptor.capture());
+        verify(orderStatusHistoryRepository).save(captor.capture());
 
-        OrderStatusHistory history = historyCaptor.getValue();
+        var history = captor.getValue();
 
         assertThat(history.getOrderId()).isEqualTo(orderId);
         assertThat(history.getPreviousStatus()).isEqualTo(OrderStatus.NEW);
         assertThat(history.getNewStatus()).isEqualTo(OrderStatus.PROCESSING);
-        assertThat(history.getSource()).isEqualTo("ORDER_SERVICE");
-        assertThat(history.getReason()).isEqualTo("Payment completed");
-        assertThat(history.getCorrelationId()).isEqualTo(correlationId);
-        assertThat(history.getSagaId()).isEqualTo(sagaId);
-        assertThat(history.getChangedBy()).isEqualTo("system");
-
-        verify(orderRepository, times(1)).save(order);
-        verify(orderStatusHistoryRepository, times(1)).save(any(OrderStatusHistory.class));
+        assertThat(history.getSource()).isEqualTo(request.source());
+        assertThat(history.getReason()).isEqualTo(request.reason());
+        assertThat(history.getCorrelationId()).isEqualTo(request.correlationId());
+        assertThat(history.getSagaId()).isEqualTo(request.sagaId());
+        assertThat(history.getChangedBy()).isEqualTo(request.changedBy());
     }
 
     @Test
-    @DisplayName("Should not save anything when status has not changed")
-    void shouldNotSaveWhenStatusHasNotChanged(
-
+    void shouldNotChangeStatusWhenStatusIsTheSame(
     ) {
+        var orderId = UUID.randomUUID();
+
         var order = Order.builder()
                 .id(orderId)
                 .status(OrderStatus.NEW)
                 .build();
 
-        var request = ChangeOrderStatusCommand.builder()
-                .orderId(orderId)
-                .newStatus(OrderStatus.NEW)
-                .source("ORDER_SERVICE")
-                .build();
+        var request = createCommand(orderId, OrderStatus.NEW);
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
@@ -120,87 +94,134 @@ class OrderStatusServiceTest {
 
         assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
 
-        verify(orderRepository, never()).save(order);
-        verify(orderStatusHistoryRepository, never()).save(any(OrderStatusHistory.class));
+        verify(orderRepository, never()).save(any());
+        verify(orderStatusHistoryRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should throw OrderNotFoundException when order does not exist")
-    void shouldThrowExceptionWhenOrderNotFound(
+    void shouldThrowExceptionWhenOrderDoesNotExist(
     ) {
-        var request = ChangeOrderStatusCommand.builder()
-                .orderId(orderId)
-                .newStatus(OrderStatus.PROCESSING)
-                .source("ORDER_SERVICE")
-                .build();
+        var orderId = UUID.randomUUID();
+
+        var request = createCommand(orderId, OrderStatus.PROCESSING);
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.empty());
 
         assertThatThrownBy(() -> orderStatusService.changeStatus(request))
                 .isInstanceOf(OrderNotFoundException.class);
 
-        verify(orderRepository, never()).save(any(Order.class));
-        verify(orderStatusHistoryRepository, never()).save(any(OrderStatusHistory.class));
+        verify(orderRepository, never()).save(any());
+        verify(orderStatusHistoryRepository, never()).save(any());
     }
 
     @Test
-    @DisplayName("Should save history with null optional fields")
-    void shouldSaveHistoryWithNullOptionalFields(
-
+    void shouldThrowExceptionWhenTransitionIsInvalid(
     ) {
-        var order = Order.builder()
-                .id(orderId)
-                .status(OrderStatus.CONFIRMED)
-                .build();
+        var orderId = UUID.randomUUID();
 
-        var request = ChangeOrderStatusCommand.builder()
-                .orderId(orderId)
-                .newStatus(OrderStatus.IN_DELIVERY)
-                .source("DELIVERY_SERVICE")
-                .build();
-
-        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
-
-        orderStatusService.changeStatus(request);
-
-        var historyCaptor = ArgumentCaptor.forClass(OrderStatusHistory.class);
-
-        verify(orderStatusHistoryRepository).save(historyCaptor.capture());
-
-        OrderStatusHistory history = historyCaptor.getValue();
-
-        assertThat(history.getPreviousStatus()).isEqualTo(OrderStatus.CONFIRMED);
-
-        assertThat(history.getNewStatus()).isEqualTo(OrderStatus.IN_DELIVERY);
-
-        assertThat(history.getReason()).isNull();
-        assertThat(history.getCorrelationId()).isNull();
-        assertThat(history.getSagaId()).isNull();
-        assertThat(history.getChangedBy()).isNull();
-    }
-
-    @Test
-    @DisplayName("Should reject invalid order status transition")
-    void shouldRejectInvalidStatusTransition(
-    ) {
         var order = Order.builder()
                 .id(orderId)
                 .status(OrderStatus.NEW)
                 .build();
 
-        var request = ChangeOrderStatusCommand.builder()
-                .orderId(orderId)
-                .newStatus(OrderStatus.DELIVERED)
-                .source("ORDER_SERVICE")
-                .build();
+        var request = createCommand(orderId, OrderStatus.DELIVERED);
 
         when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
 
         assertThatThrownBy(() -> orderStatusService.changeStatus(request))
                 .isInstanceOf(InvalidOrderStatusTransitionException.class);
+
         assertThat(order.getStatus()).isEqualTo(OrderStatus.NEW);
 
-        verify(orderRepository, never()).save(any(Order.class));
-        verify(orderStatusHistoryRepository, never()).save(any(OrderStatusHistory.class));
+        verify(orderRepository, never()).save(any());
+        verify(orderStatusHistoryRepository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @MethodSource("validTransitions")
+    void shouldAllowValidTransitions(OrderStatus currentStatus, OrderStatus newStatus
+    ) {
+        var orderId = UUID.randomUUID();
+
+        var order = Order.builder()
+                .id(orderId)
+                .status(currentStatus)
+                .build();
+
+        var request = createCommand(orderId, newStatus);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        orderStatusService.changeStatus(request);
+
+        assertThat(order.getStatus()).isEqualTo(newStatus);
+
+        verify(orderRepository).save(order);
+        verify(orderStatusHistoryRepository).save(any(OrderStatusHistory.class));
+    }
+
+    static Stream<Arguments> validTransitions() {
+        return Stream.of(
+                Arguments.of(OrderStatus.NEW, OrderStatus.PROCESSING),
+                Arguments.of(OrderStatus.NEW, OrderStatus.CANCEL_REQUESTED),
+
+                Arguments.of(OrderStatus.PROCESSING, OrderStatus.CONFIRMED),
+                Arguments.of(OrderStatus.PROCESSING, OrderStatus.CANCEL_REQUESTED),
+
+                Arguments.of(OrderStatus.CONFIRMED, OrderStatus.IN_DELIVERY),
+                Arguments.of(OrderStatus.CONFIRMED, OrderStatus.CANCEL_REQUESTED),
+
+                Arguments.of(OrderStatus.IN_DELIVERY, OrderStatus.DELIVERY_FAILED),
+                Arguments.of(OrderStatus.IN_DELIVERY, OrderStatus.DELIVERED),
+                Arguments.of(OrderStatus.IN_DELIVERY, OrderStatus.RETURNING),
+                Arguments.of(OrderStatus.IN_DELIVERY, OrderStatus.CANCEL_REQUESTED),
+
+                Arguments.of(OrderStatus.DELIVERY_FAILED, OrderStatus.IN_DELIVERY),
+                Arguments.of(OrderStatus.DELIVERY_FAILED, OrderStatus.RETURNING),
+                Arguments.of(OrderStatus.DELIVERY_FAILED, OrderStatus.CANCEL_REQUESTED),
+
+                Arguments.of(OrderStatus.RETURNING, OrderStatus.RETURNED),
+
+                Arguments.of(OrderStatus.CANCEL_REQUESTED, OrderStatus.CANCELLED),
+                Arguments.of(OrderStatus.CANCEL_REQUESTED, OrderStatus.DELIVERED)
+        );
+    }
+
+    @ParameterizedTest
+    @EnumSource(
+            value = OrderStatus.class,
+            names = {"DELIVERED", "CANCELLED", "RETURNED"}
+    )
+    void shouldNotAllowTransitionsFromTerminalStatuses(OrderStatus terminalStatus
+    ) {
+        var orderId = UUID.randomUUID();
+
+        var order = Order.builder()
+                .id(orderId)
+                .status(terminalStatus)
+                .build();
+
+        var request = createCommand(orderId, OrderStatus.PROCESSING);
+
+        when(orderRepository.findById(orderId)).thenReturn(Optional.of(order));
+
+        assertThatThrownBy(() -> orderStatusService.changeStatus(request))
+                .isInstanceOf(InvalidOrderStatusTransitionException.class);
+
+        verify(orderRepository, never()).save(any());
+        verify(orderStatusHistoryRepository, never()).save(any());
+    }
+
+    private ChangeOrderStatusCommand createCommand(UUID orderId, OrderStatus newStatus
+    ) {
+        return ChangeOrderStatusCommand.builder()
+                .orderId(orderId)
+                .newStatus(newStatus)
+                .source("TEST")
+                .reason("Test reason")
+                .correlationId(UUID.randomUUID())
+                .sagaId(UUID.randomUUID())
+                .changedBy("test-user")
+                .build();
     }
 }
