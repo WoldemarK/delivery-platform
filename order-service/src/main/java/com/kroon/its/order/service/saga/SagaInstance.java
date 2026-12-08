@@ -14,37 +14,39 @@ import java.util.UUID;
 @NoArgsConstructor
 @AllArgsConstructor
 @Table(name = "saga_instances")
-public class SagaInstances {
+public class SagaInstance {
 
     @Id
-    @GeneratedValue(strategy = GenerationType.IDENTITY)
+    @Column(name = "id", nullable = false)
+    @GeneratedValue(strategy = GenerationType.UUID)
     private UUID id;
 
-    @Column(name = "order_id")
+    @Column(name = "order_id", nullable = false)
     private UUID orderId;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "saga_type")
+    @Column(name = "saga_type", nullable = false, length = 50)
     private SagaType sagaType;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "status")
+    @Column(name = "status", nullable = false, length = 50)
     private SagaStatus sagaStatus;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "current_step")
+    @Column(name = "current_step", length = 50)
     private SagaStep sagaStep;
 
-    @Column(name = "failure_reason")
+    @Column(name = "failure_reason", columnDefinition = "TEXT")
     private String failureReason;
 
-    @Column(name = "created_at")
+    @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
-    @Column(name = "updated_at")
+    @Column(name = "updated_at", nullable = false)
     private Instant updatedAt;
 
     @Version
+    @Column(name = "version", nullable = false)
     private Long version;
 
     @PrePersist
