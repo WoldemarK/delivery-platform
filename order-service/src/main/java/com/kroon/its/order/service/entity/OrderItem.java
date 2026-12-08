@@ -4,6 +4,7 @@ import jakarta.persistence.*;
 import lombok.*;
 
 import java.math.BigDecimal;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -37,4 +38,5 @@ public class OrderItem {
 
     @Column(name = "product_id")
     private UUID productId;
+
 }

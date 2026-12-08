@@ -82,7 +82,8 @@ public class Order {
     private UUID pickupPointId;
 
     @PrePersist
-    protected void onCreate() {
+    protected void onCreate(
+    ) {
         Instant now = Instant.now();
 
         createdAt = now;
@@ -94,16 +95,19 @@ public class Order {
     }
 
     @PreUpdate
-    protected void onUpdate() {
+    protected void onUpdate(
+    ) {
         updatedAt = Instant.now();
     }
 
-    public void addItem(OrderItem item) {
+    public void addItem(OrderItem item
+    ) {
         items.add(item);
         item.setOrder(this);
     }
 
-    public void removeItem(OrderItem item) {
+    public void removeItem(OrderItem item
+    ) {
         items.remove(item);
         item.setOrder(null);
     }
