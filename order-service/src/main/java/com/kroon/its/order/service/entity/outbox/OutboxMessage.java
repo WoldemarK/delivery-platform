@@ -1,7 +1,10 @@
 package com.kroon.its.order.service.entity.outbox;
 
+import com.kroon.its.order.service.entity.saga.SagaStep;
 import jakarta.persistence.*;
 import lombok.*;
+import org.hibernate.annotations.JdbcTypeCode;
+import org.hibernate.type.SqlTypes;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -40,14 +43,13 @@ public class OutboxMessage {
     @Column(name = "causation_id")
     private UUID causationId;
 
+    @Enumerated(EnumType.STRING)
     @Column(name = "saga_step", nullable = false, length = 50)
-    private String sagaStep;
+    private SagaStep sagaStep;
 
+    @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "payload", nullable = false, columnDefinition = "jsonb")
     private String payload;
-
-    @Column(name = "occurred_at", nullable = false)
-    private Instant occurredAt;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false, length = 20)
@@ -60,9 +62,6 @@ public class OutboxMessage {
     @Column(name = "next_attempt_at")
     private Instant nextAttemptAt;
 
-    @Column(name = "locked_at")
-    private Instant lockedAt;
-
     @Column(name = "published_at")
     private Instant publishedAt;
 
@@ -71,4 +70,15 @@ public class OutboxMessage {
 
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
+
+    @Column(name = "occurred_at", nullable = false)
+    private Instant occurredAt;
+
+    @Column(name = "locked_at")
+    private Instant lockedAt;
+
+    @PrePersist
+    protected void onCreate() {
+        createdAt = Instant.now();
+    }
 }
