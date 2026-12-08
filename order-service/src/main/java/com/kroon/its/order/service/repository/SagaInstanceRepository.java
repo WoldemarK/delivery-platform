@@ -10,5 +10,5 @@ import java.util.UUID;
 @Repository
 public interface SagaInstanceRepository extends JpaRepository<SagaInstance, UUID> {
 
-    SagaInstance findByOrderIdAndSagaType(UUID orderId, SagaType sagaType);
+    SagaInstance findByOrder_IdAndSagaType(UUID orderId, SagaType sagaType);
 }
