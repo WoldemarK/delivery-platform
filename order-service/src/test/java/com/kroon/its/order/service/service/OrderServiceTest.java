@@ -7,9 +7,14 @@ import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
+import com.kroon.its.order.service.entity.saga.SagaInstance;
+import com.kroon.its.order.service.entity.saga.SagaStatus;
+import com.kroon.its.order.service.entity.saga.SagaStep;
+import com.kroon.its.order.service.entity.saga.SagaType;
 import com.kroon.its.order.service.exception.MixedCurrencyException;
 import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
+import com.kroon.its.order.service.repository.SagaInstanceRepository;
 import com.kroon.its.order.service.service.impl.OrderServiceImpl;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
@@ -43,6 +48,9 @@ class OrderServiceTest {
 
     @Mock
     private OrderRepository orderRepository;
+
+    @Mock
+    private SagaInstanceRepository sagaInstanceRepository;
 
     @Mock
     private CatalogClient catalogClient;
@@ -108,8 +116,7 @@ class OrderServiceTest {
     class Success {
 
         @Test
-        void createsOrderWithSingleItem(
-        ) {
+        void createsOrderWithSingleItem() {
             when(catalogClient.getPriceQuote(any()))
                     .thenReturn(quote(quoteItem(PRODUCT_1, "Laptop", "100.50", "EUR")));
 
@@ -118,6 +125,7 @@ class OrderServiceTest {
             assertThat(response).isNotNull();
 
             Order saved = captureSavedOrder();
+
             assertThat(saved.getCustomerId()).isEqualTo(CUSTOMER_ID);
             assertThat(saved.getCurrency()).isEqualTo("EUR");
             assertThat(saved.getDeliveryAddress()).isEqualTo("Main street 1");
@@ -132,6 +140,19 @@ class OrderServiceTest {
             assertThat(savedItem.getQuantity()).isEqualTo(2);
             assertThat(savedItem.getUnitPrice()).isEqualByComparingTo("100.50");
             assertThat(savedItem.getPosition()).isZero();
+
+            ArgumentCaptor<SagaInstance> sagaCaptor = ArgumentCaptor.forClass(SagaInstance.class);
+
+            verify(sagaInstanceRepository, times(1)).save(sagaCaptor.capture());
+
+            SagaInstance savedSaga = sagaCaptor.getValue();
+
+            assertThat(savedSaga.getOrder()).isNotNull();
+            assertThat(savedSaga.getOrder().getId()).isEqualTo(saved.getId());
+
+            assertThat(savedSaga.getSagaType()).isEqualTo(SagaType.ORDER_CREATION);
+            assertThat(savedSaga.getSagaStatus()).isEqualTo(SagaStatus.STARTED);
+            assertThat(savedSaga.getSagaStep()).isEqualTo(SagaStep.RESERVE_DELIVERY);
         }
 
         @Test
