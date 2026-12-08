@@ -1,4 +1,4 @@
-package com.kroon.its.order.service.saga;
+package com.kroon.its.order.service.entity.saga;
 
 public enum SagaStatus {
     STARTED,
