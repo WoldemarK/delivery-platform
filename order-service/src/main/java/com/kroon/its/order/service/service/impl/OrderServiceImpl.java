@@ -63,7 +63,7 @@ public class OrderServiceImpl implements OrderService {
 
         Order savedOrder = orderRepository.save(order);
 
-        var sagaInstance = buildSagaInstance(order);
+        var sagaInstance = buildSagaInstance(savedOrder);
 
         sagaInstanceRepository.save(sagaInstance);
 
