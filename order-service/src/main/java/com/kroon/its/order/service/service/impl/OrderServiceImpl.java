@@ -7,9 +7,14 @@ import com.kroon.its.order.service.dto.CreateOrderRequest;
 import com.kroon.its.order.service.dto.OrderResponse;
 import com.kroon.its.order.service.entity.Order;
 import com.kroon.its.order.service.entity.OrderItem;
+import com.kroon.its.order.service.entity.saga.SagaInstance;
+import com.kroon.its.order.service.entity.saga.SagaStatus;
+import com.kroon.its.order.service.entity.saga.SagaStep;
+import com.kroon.its.order.service.entity.saga.SagaType;
 import com.kroon.its.order.service.exception.MixedCurrencyException;
 import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
+import com.kroon.its.order.service.repository.SagaInstanceRepository;
 import com.kroon.its.order.service.service.OrderService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -29,9 +34,10 @@ import java.util.stream.Collectors;
 @RequiredArgsConstructor
 public class OrderServiceImpl implements OrderService {
 
-    private final OrderRepository orderRepository;
-    private final CatalogClient catalogClient;
     private final OrderMapper orderMapper;
+    private final CatalogClient catalogClient;
+    private final OrderRepository orderRepository;
+    private final SagaInstanceRepository sagaInstanceRepository;
 
     @Override
     @Transactional
@@ -56,6 +62,10 @@ public class OrderServiceImpl implements OrderService {
         calculateOrderItems(request, quoteItems, order);
 
         Order savedOrder = orderRepository.save(order);
+
+        var sagaInstance = buildSagaInstance(order);
+
+        sagaInstanceRepository.save(sagaInstance);
 
         logOrderCreation(savedOrder);
 
@@ -217,5 +227,18 @@ public class OrderServiceImpl implements OrderService {
         );
     }
 
+    private SagaInstance buildSagaInstance(Order order
+    ) {
+        Objects.requireNonNull(order, "Order must not be null");
+
+        log.debug("Building SagaInstance for order: {}", order.getId());
+
+        return SagaInstance.builder()
+                .order(order)
+                .sagaType(SagaType.ORDER_CREATION)
+                .sagaStatus(SagaStatus.STARTED)
+                .sagaStep(SagaStep.RESERVE_DELIVERY)
+                .build();
+    }
 
 }
