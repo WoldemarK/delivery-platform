@@ -66,6 +66,8 @@ public class OrderServiceImpl implements OrderService {
     private void validateRequest(CreateOrderRequest request
     ) {
         Objects.requireNonNull(request, "Order request must not be null");
+        Objects.requireNonNull(request.customerId(), "Customer ID must not be null");
+        Objects.requireNonNull(request.deliveryType(), "Delivery type must not be null");
         Objects.requireNonNull(request.items(), "Order items must not be null");
 
         if (request.items().isEmpty()) {
