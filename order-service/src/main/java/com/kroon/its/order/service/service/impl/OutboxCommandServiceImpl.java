@@ -96,6 +96,7 @@ public class OutboxCommandServiceImpl implements OutboxCommandService {
                 .deliveryCity(order.getDeliveryCity())
                 .deliveryPostalCode(order.getDeliveryPostalCode())
                 .deliveryCountryCode(order.getDeliveryCountryCode())
+                .pickupPointId(order.getPickupPointId())
                 .items(order.getItems()
                         .stream()
                         .map(orderMapper::toDeliveryReservationItem)
