@@ -13,6 +13,8 @@ import com.kroon.its.order.service.repository.OutboxMessageRepository;
 import com.kroon.its.order.service.service.OutboxCommandService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 import java.time.Instant;
 import java.util.UUID;
@@ -29,6 +31,8 @@ public class OutboxCommandServiceImpl implements OutboxCommandService {
     private final OutboxMessageRepository outboxMessageRepository;
     private final OrderMapper orderMapper;
 
+    @Override
+    @Transactional(propagation = Propagation.REQUIRED, rollbackFor = Exception.class)
     public OutboxMessage createDeliveryReservationCommand(SagaInstance sagaInstance
     ) {
         Order order = sagaInstance.getOrder();
