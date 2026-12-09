@@ -6,7 +6,6 @@ import com.kroon.its.order.service.entity.OrderStatus;
 import com.kroon.its.order.service.entity.OrderStatusHistory;
 import com.kroon.its.order.service.exception.InvalidOrderStatusTransitionException;
 import com.kroon.its.order.service.exception.OrderNotFoundException;
-
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.OrderStatusHistoryRepository;
 import com.kroon.its.order.service.service.OrderStatusService;
@@ -26,7 +25,6 @@ public class OrderStatusServiceImpl implements OrderStatusService {
 
     private final OrderRepository orderRepository;
     private final OrderStatusHistoryRepository orderStatusHistoryRepository;
-
 
     @Override
     @Transactional

@@ -58,6 +58,9 @@ class OrderServiceTest {
     @Spy
     private OrderMapper orderMapper = Mappers.getMapper(OrderMapper.class);
 
+    @Mock
+    private OutboxCommandService outboxCommandService;
+
     @InjectMocks
     private OrderServiceImpl orderService;
 

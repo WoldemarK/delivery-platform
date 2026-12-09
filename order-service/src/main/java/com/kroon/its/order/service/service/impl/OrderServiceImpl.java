@@ -16,6 +16,7 @@ import com.kroon.its.order.service.mapper.OrderMapper;
 import com.kroon.its.order.service.repository.OrderRepository;
 import com.kroon.its.order.service.repository.SagaInstanceRepository;
 import com.kroon.its.order.service.service.OrderService;
+import com.kroon.its.order.service.service.OutboxCommandService;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.stereotype.Service;
@@ -37,6 +38,7 @@ public class OrderServiceImpl implements OrderService {
     private final OrderMapper orderMapper;
     private final CatalogClient catalogClient;
     private final OrderRepository orderRepository;
+    private final OutboxCommandService outboxCommandService;
     private final SagaInstanceRepository sagaInstanceRepository;
 
     @Override
@@ -61,11 +63,15 @@ public class OrderServiceImpl implements OrderService {
 
         calculateOrderItems(request, quoteItems, order);
 
+        // 1. Сохраняем заказ
         Order savedOrder = orderRepository.save(order);
 
-        var sagaInstance = buildSagaInstance(savedOrder);
+        // 2. Создаём и сохраняем Saga
+        SagaInstance sagaInstance = buildSagaInstance(savedOrder);
+        SagaInstance savedSaga = sagaInstanceRepository.save(sagaInstance);
 
-        sagaInstanceRepository.save(sagaInstance);
+        // 3. Создаём Outbox-команду резервирования доставки
+        outboxCommandService.createDeliveryReservationCommand(savedSaga);
 
         logOrderCreation(savedOrder);
 
@@ -162,8 +168,7 @@ public class OrderServiceImpl implements OrderService {
     ) {
         BigDecimal totalAmount = BigDecimal.ZERO;
 
-        for (int position = 0; position < request.items().size(); position++
-        ) {
+        for (int position = 0; position < request.items().size(); position++) {
             CreateOrderRequest.Item requestItem = request.items().get(position);
 
             PriceQuoteItemResponse quoteItem = quoteItems.get(requestItem.productId());
@@ -216,8 +221,7 @@ public class OrderServiceImpl implements OrderService {
                 .build();
     }
 
-    private void logOrderCreation(Order order
-    ) {
+    private void logOrderCreation(Order order) {
         log.info(
                 "Order created successfully. Order ID: {}, Customer ID: {}, Total: {} {}",
                 order.getId(),
@@ -227,8 +231,7 @@ public class OrderServiceImpl implements OrderService {
         );
     }
 
-    private SagaInstance buildSagaInstance(Order order
-    ) {
+    private SagaInstance buildSagaInstance(Order order) {
         Objects.requireNonNull(order, "Order must not be null");
 
         log.debug("Building SagaInstance for order: {}", order.getId());
@@ -236,9 +239,8 @@ public class OrderServiceImpl implements OrderService {
         return SagaInstance.builder()
                 .order(order)
                 .sagaType(SagaType.ORDER_CREATION)
-                .sagaStatus(SagaStatus.STARTED)
+                .sagaStatus(SagaStatus.DELIVERY_RESERVATION_PENDING)
                 .sagaStep(SagaStep.RESERVE_DELIVERY)
                 .build();
     }
-
 }
