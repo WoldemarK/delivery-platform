@@ -159,7 +159,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-catalog:5432/catalog_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER_CATALOG}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD_CATALOG}
-#      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      #      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
     networks:
       - network
@@ -177,6 +177,8 @@ services:
     depends_on:
       postgres-order:
         condition: service_healthy
+      kafka:
+        condition: service_healthy
       zipkin:
         condition: service_started
     ports:
@@ -185,7 +187,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-order:5432/order_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER_ORDER}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD_ORDER}
-#      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
     networks:
       - network
@@ -211,7 +213,7 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres-delivery:5432/delivery_db
       SPRING_DATASOURCE_USERNAME: ${POSTGRES_USER_DELIVERY}
       SPRING_DATASOURCE_PASSWORD: ${POSTGRES_PASSWORD_DELIVERY}
-#      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
+      #      SPRING_KAFKA_BOOTSTRAP_SERVERS: kafka:9092
       ZIPKIN_ENDPOINT: http://zipkin:9411/api/v2/spans
     networks:
       - network
